@@ -5,6 +5,7 @@ import com.simibubi.create.content.contraptions.AbstractContraptionEntity;
 import com.simibubi.create.content.contraptions.AssemblyException;
 import com.simibubi.create.content.contraptions.ControlledContraptionEntity;
 import com.simibubi.create.content.contraptions.IControlContraption;
+import com.simibubi.create.content.kinetics.base.IRotate;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import dev.rawrland.constructionsite.registry.ModBlockEntities;
 import dev.rawrland.constructionsite.registry.ModBlocks;
@@ -19,6 +20,14 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import dev.simulated_team.simulated.mixin_interface.create_assembly.IControlContraptionExtension;
+import dev.ryanhcode.sable.api.block.BlockEntitySubLevelActor;
+import dev.ryanhcode.sable.api.physics.constraint.GenericConstraintHandle;
+import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import dev.ryanhcode.sable.sublevel.SubLevel;
+import java.util.List;
+import java.util.UUID;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.server.level.ServerLevel;
 
 /**
  * A telescopic boom block (add-telescopic-boom). Only the boom's front block (the anchor, see
@@ -50,7 +59,8 @@ import dev.simulated_team.simulated.mixin_interface.create_assembly.IControlCont
  * Every boom block keeps which boom it is part of (anchorOffset, length, size), as worked out by
  * BoomGroup.regroup when boom blocks are placed or taken away (owner, 14 November 2026).
  */
-public class TelescopicBoomBlockEntity extends KineticBlockEntity implements IControlContraption, IControlContraptionExtension {
+public class TelescopicBoomBlockEntity extends KineticBlockEntity implements IControlContraption, IControlContraptionExtension,
+    BlockEntitySubLevelActor {
 
     /** Fastest movement in blocks per tick, as Create's piston. */
     private static final float MAX_STEP = 0.49F;
@@ -92,6 +102,20 @@ public class TelescopicBoomBlockEntity extends KineticBlockEntity implements ICo
 
     @Nullable
     private AbstractContraptionEntity movedContraption;
+
+    /**
+     * On a physics body (rework-boom-physics, first test): the moving section is its own body
+     * (BoomSectionBody), held by a joint that slides with the offset. Its id and its tip block (in
+     * its plot) are saved; the joint is made again after loading.
+     */
+    @Nullable
+    private UUID sectionBody;
+    @Nullable
+    private BlockPos sectionTip;
+    @Nullable
+    private GenericConstraintHandle sectionJoint;
+    /** After loading: ticks waited for the section's body to be there before making a new one. */
+    private int sectionWait;
 
     /**
      * A boom in a Ponder scene (its structure file sets "Ponder"). It never ticks there: the scene
@@ -254,7 +278,7 @@ public class TelescopicBoomBlockEntity extends KineticBlockEntity implements ICo
 
     /** Whether the boom is out or moving. */
     public boolean isOut() {
-        return offset > 0 || movedContraption != null;
+        return offset > 0 || movedContraption != null || sectionBody != null;
     }
 
     public boolean isAnchor() {
@@ -314,7 +338,7 @@ public class TelescopicBoomBlockEntity extends KineticBlockEntity implements ICo
         BoomGroup.Boom boom = group();
         if (boom == null || !boom.anchor().equals(worldPosition)) {
             // Not (or no longer) the front block.
-            if (!client && (offset > 0 || movedContraption != null)) {
+            if (!client && isOut()) {
                 collapse();
             }
             return;
@@ -322,6 +346,11 @@ public class TelescopicBoomBlockEntity extends KineticBlockEntity implements ICo
         if (!client && --syncCountdown <= 0) {
             syncCountdown = 10;
             syncStates(boom);
+        }
+        // On a physics body, a section made before (or before loading) gets its joint back.
+        ServerSubLevel ownBody = client ? null : BoomSectionBody.ownBody(this);
+        if (ownBody != null && sectionBody != null && (sectionJoint == null || !sectionJoint.isValid())) {
+            ensureSection((ServerLevel) level, ownBody, boom);
         }
 
         // The drive: speed from the rearmost block's rotation, like a piston turned that fast.
@@ -360,8 +389,16 @@ public class TelescopicBoomBlockEntity extends KineticBlockEntity implements ICo
             target = length;
         }
 
-        // Setting off from standing still: the moving section and what it carries become a contraption.
-        if (!client && movedContraption == null && offset == Math.round(offset) && !startMoving(target > offset)) {
+        // On a physics body the section is its own body on a sliding joint: nothing is lifted out of
+        // the world (owner, 29 November 2026: rope blocks on the tip dropped). Otherwise, setting off
+        // from standing still, the moving section and what it carries become a contraption.
+        if (ownBody != null) {
+            if (!ensureSection((ServerLevel) level, ownBody, boom)) {
+                blocked = true;
+                notifyUpdate();
+                return;
+            }
+        } else if (!client && movedContraption == null && offset == Math.round(offset) && !startMoving(target > offset)) {
             blocked = true;
             notifyUpdate();
             return;
@@ -383,6 +420,10 @@ public class TelescopicBoomBlockEntity extends KineticBlockEntity implements ICo
         }
         offset = next;
         lastStep = step;
+        if (ownBody != null && sectionJoint != null) {
+            BoomSectionBody.slide((ServerLevel) level, sectionJoint, ownBody, BoomSectionBody.body((ServerLevel) level, sectionBody),
+                boom, offset);
+        }
 
         // Stops only where it must: at either end, between the triple's stages, or at a whole block
         // once the drive has stopped.
@@ -542,6 +583,18 @@ public class TelescopicBoomBlockEntity extends KineticBlockEntity implements ICo
                     }
                 }
             }
+            // A section that is its own body: its shaft in the same column (the wrench may have moved it).
+            if (sectionBody != null && sectionTip != null) {
+                for (int corner = 0; corner < boom.corners(); corner++) {
+                    for (int back = 0; back < boom.length(); back++) {
+                        BlockPos at = BoomGroup.corner(sectionTip, boom.facing(), corner).relative(boom.facing(), -back);
+                        BlockState state = level.getBlockState(at);
+                        if (state.getBlock() instanceof BoomExtensionBlock && state.getValue(BoomExtensionBlock.SHAFT) != (corner == shaft)) {
+                            KineticBlockEntity.switchToBlockState(level, at, state.setValue(BoomExtensionBlock.SHAFT, corner == shaft));
+                        }
+                    }
+                }
+            }
         } finally {
             syncing = false;
         }
@@ -598,8 +651,160 @@ public class TelescopicBoomBlockEntity extends KineticBlockEntity implements ICo
         if (movedContraption != null) {
             putDown();
         }
-        placeExtension(Math.round(offset));
+        if (BoomSectionBody.ownBody(this) == null) {
+            placeExtension(Math.round(offset));
+        } else if (sectionJoint != null && level instanceof ServerLevel serverLevel) {
+            BoomSectionBody.slide(serverLevel, sectionJoint, BoomSectionBody.ownBody(this),
+                BoomSectionBody.body(serverLevel, sectionBody), group(), offset);
+        }
         notifyUpdate();
+    }
+
+    // ------------------------------------------------------- the section as a physics body
+
+    /**
+     * Makes sure the section's body and its joint are there (boom on a physics body only). A
+     * section saved with the world is waited for a few seconds after loading before a new one is
+     * made. Extension blocks left in front from moving the old way are taken away first.
+     */
+    private boolean ensureSection(ServerLevel serverLevel, ServerSubLevel own, BoomGroup.Boom boom) {
+        if (sectionJoint != null && sectionJoint.isValid()) {
+            return true;
+        }
+        ServerSubLevel section = BoomSectionBody.body(serverLevel, sectionBody);
+        if (section == null && sectionBody != null && ++sectionWait < 100) {
+            return false;
+        }
+        if (section == null || sectionTip == null) {
+            clearExtension(Math.round(offset));
+            section = BoomSectionBody.create(serverLevel, own, boom, offset, shaftCorner(), sections(), worldPosition);
+            sectionBody = section.getUniqueId();
+            sectionTip = section.getPlot().getCenterBlock();
+            setChanged();
+        }
+        sectionWait = 0;
+        BoomSectionBody.claim(serverLevel, sectionTip, boom.facing(), worldPosition);
+        sectionJoint = BoomSectionBody.join(serverLevel, own, section, sectionTip, boom, offset);
+        return sectionJoint != null;
+    }
+
+    // ------------------------------------------- the shaft on to a section that is its own body
+
+    /**
+     * A section that is its own physics body is not next to the boom in the world, so the shaft
+     * is passed on to it by a link, like Simulated's Swivel Bearing does with its plate (owner,
+     * 29 November 2026: redstone no longer switched the boom to passing the rotation through).
+     * Anchor only: the section's rearmost extension block in the shaft's column.
+     */
+    @Nullable
+    private BlockPos sectionShaftEnd() {
+        BoomGroup.Boom boom = group();
+        if (sectionBody == null || sectionTip == null || boom == null) {
+            return null;
+        }
+        int shaft = boom.size() >= 2 ? shaftCorner : 0;
+        return BoomGroup.corner(sectionTip, boom.facing(), shaft).relative(boom.facing(), -(boom.length() - 1));
+    }
+
+    /** Anchor only: the front block of the shaft's column, if it passes the shaft on at its front. */
+    @Nullable
+    private BlockPos shaftFront() {
+        BoomGroup.Boom boom = group();
+        if (boom == null || level == null) {
+            return null;
+        }
+        BlockPos front = boom.front(boom.size() >= 2 ? shaftCorner : 0);
+        BlockState state = level.getBlockState(front);
+        return state.getBlock() instanceof TelescopicBoomBlock && state.getValue(TelescopicBoomBlock.SHAFT)
+            && state.getValue(TelescopicBoomBlock.THROUGH) ? front : null;
+    }
+
+    /** This block's link to the section's shaft, or null (not the shaft's front block, or no section). */
+    @Nullable
+    private BlockPos sectionLink() {
+        BoomGroup.Boom boom = group();
+        if (level == null || boom == null || !(level.getBlockEntity(boom.anchor()) instanceof TelescopicBoomBlockEntity anchor)) {
+            return null;
+        }
+        if (!worldPosition.equals(anchor.shaftFront())) {
+            return null;
+        }
+        BlockPos end = anchor.sectionShaftEnd();
+        return end != null && level.getBlockState(end).getBlock() instanceof BoomExtensionBlock ? end : null;
+    }
+
+    /** Anchor only: the boom block linked to this extension block of the section, or null. */
+    @Nullable
+    BlockPos linkForSection(BlockPos extension) {
+        return extension.equals(sectionShaftEnd()) ? shaftFront() : null;
+    }
+
+    @Override
+    public List<BlockPos> addPropagationLocations(IRotate block, BlockState state, List<BlockPos> neighbours) {
+        BlockPos link = sectionLink();
+        if (link != null) {
+            neighbours.add(link);
+        }
+        return super.addPropagationLocations(block, state, neighbours);
+    }
+
+    @Override
+    public boolean isCustomConnection(KineticBlockEntity other, BlockState state, BlockState otherState) {
+        return other.getBlockPos().equals(sectionLink()) || super.isCustomConnection(other, state, otherState);
+    }
+
+    @Override
+    public float propagateRotationTo(KineticBlockEntity target, BlockState stateFrom, BlockState stateTo, BlockPos diff,
+                                     boolean connectedViaAxes, boolean connectedViaCogs) {
+        return target.getBlockPos().equals(sectionLink()) ? 1
+            : super.propagateRotationTo(target, stateFrom, stateTo, diff, connectedViaAxes, connectedViaCogs);
+    }
+
+    /**
+     * Lets go of the section's body (the boom is broken, no longer one, or the section was broken):
+     * its extension blocks go, and what was placed on its tip is left as a loose body.
+     */
+    private void dropSection() {
+        // Forgotten first: taking the blocks away must not find the section still kept here.
+        GenericConstraintHandle joint = sectionJoint;
+        UUID body = sectionBody;
+        BlockPos tip = sectionTip;
+        sectionJoint = null;
+        sectionBody = null;
+        sectionTip = null;
+        setChanged();
+        if (joint != null && joint.isValid()) {
+            joint.remove();
+        }
+        if (level instanceof ServerLevel serverLevel && tip != null) {
+            BoomSectionBody.clear(serverLevel, BoomSectionBody.body(serverLevel, body), tip, facing());
+        }
+    }
+
+    @Override
+    public Iterable<SubLevel> sable$getLoadingDependencies() {
+        if (level instanceof ServerLevel serverLevel) {
+            ServerSubLevel section = BoomSectionBody.body(serverLevel, sectionBody);
+            if (section != null) {
+                return List.of(section);
+            }
+        }
+        return List.of();
+    }
+
+    @Override
+    public Iterable<SubLevel> sable$getConnectionDependencies() {
+        return sable$getLoadingDependencies();
+    }
+
+    /** Unloaded: the joint goes (it is made again after loading), the section is remembered. */
+    @Override
+    public void invalidate() {
+        super.invalidate();
+        if (sectionJoint != null && sectionJoint.isValid()) {
+            sectionJoint.remove();
+        }
+        sectionJoint = null;
     }
 
     /**
@@ -676,10 +881,12 @@ public class TelescopicBoomBlockEntity extends KineticBlockEntity implements ICo
         if (level == null || level.isClientSide) {
             return;
         }
+        dropSection();
         putDown();
         clearExtension(Math.round(offset));
         offset = 0;
         blocked = true;
+        setChanged();
         notifyUpdate();
     }
 
@@ -688,9 +895,11 @@ public class TelescopicBoomBlockEntity extends KineticBlockEntity implements ICo
         if (level == null || level.isClientSide) {
             return;
         }
+        dropSection();
         putDown();
         clearExtension(Math.max(Math.round(offset), BoomGroup.maxLength(size) * 2));
         offset = 0;
+        setChanged();
         notifyUpdate();
     }
 
@@ -751,6 +960,10 @@ public class TelescopicBoomBlockEntity extends KineticBlockEntity implements ICo
         if (ponder) {
             tag.putBoolean("Ponder", true);
         }
+        if (sectionBody != null && sectionTip != null) {
+            tag.putUUID("SectionBody", sectionBody);
+            tag.put("SectionTip", NbtUtils.writeBlockPos(sectionTip));
+        }
     }
 
     @Override
@@ -764,6 +977,8 @@ public class TelescopicBoomBlockEntity extends KineticBlockEntity implements ICo
         shaftCorner = Mth.clamp(tag.getInt("ShaftCorner"), 0, 3);
         anchorOffset = tag.contains("AnchorOffset") ? BlockPos.of(tag.getLong("AnchorOffset")) : null;
         ponder = tag.getBoolean("Ponder");
+        sectionBody = tag.hasUUID("SectionBody") ? tag.getUUID("SectionBody") : null;
+        sectionTip = sectionBody != null ? NbtUtils.readBlockPos(tag, "SectionTip").orElse(null) : null;
         if (!clientPacket) {
             // Saved before booms were kept in their blocks: work it out on the first tick.
             needsRegroup = anchorOffset == null;

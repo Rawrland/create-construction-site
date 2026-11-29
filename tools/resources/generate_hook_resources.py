@@ -417,6 +417,8 @@ def main(root):
         tag = json.loads(tag_path.read_text(encoding="utf-8"))
         blocks = ["auto_hook", "crane_hook", "lifting_eye", "operator_console"]
         blocks += [f"{dye}_{base}" for base in ("auto_hook", "crane_hook", "operator_console") for dye in DYES]
+        # The Boom Winch was a test block (removed 29 November 2026).
+        tag["values"] = [value for value in tag["values"] if value != rl("boom_winch")]
         for block in blocks:
             if rl(block) not in tag["values"]:
                 tag["values"].append(rl(block))

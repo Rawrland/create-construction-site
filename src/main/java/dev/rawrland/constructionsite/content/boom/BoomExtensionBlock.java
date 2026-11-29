@@ -34,7 +34,9 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  *
  * It carries the boom's shaft on to the tip (SHAFT: on a 2 x 2 boom only in the shaft's column).
  *
- * Breaking one pulls the boom back in at once; whatever it carried stays where it is.
+ * Breaking one pulls the boom back in at once; whatever it carried stays where it is. In a section
+ * that is its own physics body, the section's other extension blocks go too, and what is left on
+ * the tip comes loose (owner, 29 November 2026: breaking the section did nothing).
  *
  * SIZE is the section showing in this block: 12 or 14 pixels across, or 16 (a full block) on a
  * 2 x 2 boom. (13 and 15 are left from earlier widths.)
@@ -137,6 +139,10 @@ public class BoomExtensionBlock extends DirectionalKineticBlock implements Entit
      * 2 x 2 boom).
      */
     static TelescopicBoomBlockEntity findBoom(BlockGetter level, BlockPos pos, BlockState state) {
+        // In a section that is its own physics body: the boom it was made for.
+        if (level.getBlockEntity(pos) instanceof BoomExtensionBlockEntity extension && extension.boom() != null) {
+            return level.getBlockEntity(extension.boom()) instanceof TelescopicBoomBlockEntity boom ? boom : null;
+        }
         Direction facing = state.getValue(FACING);
         for (int back = 1; back <= BoomGroup.MAX_LENGTH_LARGE * 2 + 1; back++) {
             BlockPos at = pos.relative(facing, -back);

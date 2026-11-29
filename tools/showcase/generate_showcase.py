@@ -20,6 +20,17 @@ and the gallery, every block on show in a white photo studio:
     /function create_construction_site:showcase/gallery_barriers     cones, lamps, posts, boards, fence
     /function create_construction_site:showcase/gallery_blocks       the building blocks
 
+0.2 (29 November 2026): the biggest tools on simple vehicles, and the crane (ropes drawn as chains):
+
+    /function create_construction_site:showcase/big_excavator        3 x 3 x 7 bucket at a sand hill
+    /function create_construction_site:showcase/big_bulldozer        3 x 9 blade pushing sand
+    /function create_construction_site:showcase/big_dump_truck       15 x 7 x 3 dump body full of gravel
+    /function create_construction_site:showcase/wheel_loader         small loader with a 2 x 2 x 4 bucket
+    /function create_construction_site:showcase/tower_crane          Triple boom, Release Hook, load
+    /function create_construction_site:showcase/heavy_crane          2 x 2 Triple boom, Crane Hook, big load
+    /function create_construction_site:showcase/gallery_crane        booms, hooks and the eye in the studio
+    /function create_construction_site:showcase/gallery_crane_colours  every colour of boom, hooks, console
+
 The first scene marks your position as the "studio" (a marker entity). Every scene is built
 there, replacing the one before (a 28 x 16 x 28 area toward +x and +z, ground included), the
 clock is set to noon with clear weather and stopped, and you are put into spectator mode at the
@@ -28,7 +39,7 @@ screenshot. /gamemode creative brings you back.
 
     /function create_construction_site:showcase/move_here   moves the studio to where you stand
 
-The scenes need Create only (the hydraulic cylinder on the excavator is decorative).
+The scenes need Create and Create Aeronautics (the hydraulic cylinders are decorative).
 
 Run:  python generate_showcase.py <src/main/resources folder>
 """
@@ -41,7 +52,7 @@ TOOLS = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(TOOLS / "ponder"))
 sys.path.insert(0, str(TOOLS / "teststations"))
 
-from generate_schematics import MOD, Float, Structure, blade_nbt, bucket_nbt, dirt_entry, dump_body_nbt  # noqa: E402
+from generate_schematics import MOD, Float, Structure, blade_nbt, boom_row, boom_square, bucket_nbt, dirt_entry, dump_body_nbt  # noqa: E402
 from generate_test_stations import cylinder_mount_nbt  # noqa: E402
 
 SIZE = (28, 16, 28)   # the studio area: x, y (ground at 0), z
@@ -493,6 +504,205 @@ def gallery_blocks():
     return s, (13.5, 5.5, 3.0), (13.5, 1.5, 15.5)
 
 
+# --- 0.2: bigger tools, vehicles and the crane (owner, 29 November 2026: "bigger versions of
+# blades, buckets and so on, to show we can work with mass", "maybe some vehicles? must not look
+# that pretty, just for demonstration"). Still pictures: ropes are drawn as chains.
+
+
+def big_bucket(s, dye, x0, y0, z0, height, width, content=None):
+    """A bucket facing west, height high and deep, width wide along z. Front face at x0, bottom
+    at y0, its anchor (front, bottom, left) at the highest z."""
+    ax, ay, az = x0, y0, z0 + width - 1
+    n = 0
+    for x in range(x0, x0 + height):
+        for y in range(y0, y0 + height):
+            for z in range(z0, z0 + width):
+                n += 1
+                s.set((x, y, z), painted(dye, "excavator_bucket"),
+                      bucket_nbt((ax - x, ay - y, az - z), height, width, content, picked_up_at=n),
+                      facing="west", joined="true")
+
+
+def chain(s, x, y0, y1, z):
+    for y in range(y0, y1 + 1):
+        s.set((x, y, z), "minecraft:chain", axis="y", waterlogged="false")
+
+
+def wheels(s, xs, zs, y=1):
+    for x in xs:
+        for z in zs:
+            s.set((x, y, z), "minecraft:black_concrete")
+
+
+def cab(s, x0, x1, y0, z0, z1, console_at, facing="west", roof=None):
+    """A glass cab (2 high) with the Operator Console inside and a roof."""
+    for x in range(x0, x1 + 1):
+        for z in range(z0, z1 + 1):
+            edge = x in (x0, x1) or z in (z0, z1)
+            for y in (y0, y0 + 1):
+                s.set((x, y, z), "minecraft:glass" if edge else "minecraft:air")
+            s.set((x, y0 + 2, z), roof or BODY)
+    levers = {f"Lever{i}": Float(v) for i, v in enumerate((0.15, 0.5, 0.85, 1.0, 0.3))}
+    s.set(console_at, m("operator_console"), {"id": m("operator_console"), **levers}, facing=facing)
+
+
+def big_excavator():
+    """A mining excavator with the biggest bucket (3 x 3 x 7) full of dirt, at a sand hill."""
+    s = Structure(*SIZE)
+    grass(s)
+    ground(s, 1, 6, 11, 22, "minecraft:coarse_dirt")
+    heap(s, {(x, z): max(1, 3 - abs(z - 14) // 3 - (1 if x in (1, 6) else 0)) for x in range(1, 7) for z in range(7, 22)},
+         "minecraft:sand")
+    tracks(s, 14, 23, (10, 18))
+    box(s, 15, 1, 11, 22, 1, 17, STEEL)
+    box(s, 13, 2, 9, 24, 2, 19, BODY)
+    box(s, 17, 3, 11, 24, 5, 18, BODY)
+    box(s, 24, 3, 11, 24, 5, 18, STEEL)
+    cab(s, 13, 16, 3, 15, 18, (14, 3, 16))
+    s.set((23, 6, 12), m("warning_beacon"), face="floor", facing="south")
+    for pos in [(16, 3, 12), (15, 4, 12), (14, 5, 12), (13, 6, 12), (12, 7, 12), (11, 8, 12), (10, 8, 12),
+                (9, 8, 12), (9, 7, 12), (9, 6, 12)]:
+        s.set(pos, IRON)
+    big_bucket(s, YELLOW, 6, 3, 9, 3, 7, content="minecraft:dirt")
+    cylinder(s, "big_excavator_boom", (18, 6, 12), "up", (13, 5, 12), "down", 2.6)
+    return s, (2.5, 9.5, 27.5), (14.0, 4.0, 14.0)
+
+
+def big_bulldozer():
+    """A bulldozer with the biggest blade (3 high, 9 wide) pushing a pile of sand."""
+    s = Structure(*SIZE)
+    grass(s)
+    ground(s, 2, 7, 26, 21, "minecraft:coarse_dirt")
+    tracks(s, 13, 22, (9, 19))
+    box(s, 14, 1, 10, 21, 1, 18, STEEL)
+    box(s, 13, 2, 9, 22, 3, 19, BODY)
+    box(s, 13, 4, 11, 16, 4, 17, BODY)
+    cab(s, 17, 21, 4, 12, 16, (18, 4, 14))
+    s.set((20, 7, 13), m("warning_beacon"), face="floor", facing="south")
+    for z in (10, 18):
+        s.set((12, 2, z), IRON)
+    blade(s, YELLOW, 11, 1, 10, 3, 9, stored_bottom=3)
+    heap(s, {(x, z): (3 if x >= 9 else 2 if x >= 7 else 1) - (1 if z in (10, 18) else 0)
+             for x in range(5, 11) for z in range(10, 19)}, "minecraft:sand")
+    return s, (3.5, 8.0, 27.5), (13.0, 3.0, 14.0)
+
+
+def big_dump_truck():
+    """A mining dump truck: a 15 x 7 x 3 dump body full of gravel."""
+    s = Structure(*SIZE)
+    grass(s)
+    ground(s, 1, 7, 26, 21, "minecraft:coarse_dirt")
+    wheels(s, (5, 6, 15, 16, 19, 20), (10, 18))
+    box(s, 3, 2, 11, 23, 2, 17, STEEL)
+    box(s, 3, 3, 11, 5, 3, 17, BODY)
+    cab(s, 3, 5, 4, 12, 16, (4, 4, 14))
+    for z in (12, 16):
+        s.set((2, 3, z), m("warning_flasher"), face="wall", facing="west")
+    dump_body(s, YELLOW, 7, 3, 11, 15, 3, 7, content="minecraft:gravel")
+    heap(s, {(x, z): max(1, 3 - abs(z - 14) // 2 - (x - 24)) for x in range(24, 27) for z in range(11, 18)},
+         "minecraft:gravel")
+    return s, (2.0, 11.0, 27.5), (13.0, 4.0, 14.0)
+
+
+def wheel_loader():
+    """A small wheel loader with a 2 x 2 x 4 bucket of sand, at a sand heap."""
+    s = Structure(*SIZE)
+    grass(s)
+    ground(s, 2, 8, 24, 20, "minecraft:coarse_dirt")
+    wheels(s, (14, 15, 19, 20), (11, 17))
+    box(s, 14, 2, 12, 20, 2, 16, STEEL)
+    box(s, 18, 3, 12, 20, 4, 16, BODY)
+    cab(s, 15, 17, 3, 12, 16, (16, 3, 14))
+    s.set((20, 5, 14), m("warning_beacon"), face="floor", facing="south")
+    for z in (12, 15):
+        box(s, 11, 3, z, 13, 3, z, IRON)
+    big_bucket(s, YELLOW, 9, 2, 12, 2, 4, content="minecraft:sand")
+    cylinder(s, "wheel_loader_arm", (15, 2, 11), "west", (12, 3, 11), "east", 1.5)
+    heap(s, {(x, z): max(1, 3 - abs(z - 14) // 2 - (5 - x if x < 5 else 0)) for x in range(3, 7) for z in range(11, 18)},
+         "minecraft:sand")
+    return s, (3.5, 6.5, 26.5), (13.0, 3.0, 14.0)
+
+
+def crane_load(s, x, z, hook, dye=None):
+    """A load under a hook at x, z: a 3 x 3 x 3 dark steel block (y 2..4) on grating, a Lifting Eye
+    on top (y 5), the hook above it (y 6), chains up to the boom (y 7..10)."""
+    box(s, x - 1, 1, z - 1, x + 1, 1, z + 1, m("grating"))
+    box(s, x - 1, 2, z - 1, x + 1, 4, z + 1, STEEL)
+    s.set((x, 5, z), m("lifting_eye"), face="floor", facing="east")
+    s.set((x, 6, z), painted(dye, hook), facing="east", latched="false")
+    chain(s, x, 7, 10, z)
+
+
+def tower_crane():
+    """A crane with a Triple boom on a mast, a Release Hook on chains holding a load."""
+    s = Structure(*SIZE)
+    grass(s)
+    box(s, 18, 0, 12, 22, 0, 16, "minecraft:gray_concrete")
+    box(s, 19, 1, 13, 21, 1, 15, STEEL)
+    box(s, 20, 2, 14, 20, 10, 14, IRON)
+    boom_row(s, "triple", (9, 11, 14), 11, ponder=False)
+    box(s, 20, 11, 14, 24, 11, 14, STEEL)
+    box(s, 23, 9, 13, 24, 10, 15, STEEL)
+    cab(s, 21, 23, 7, 15, 17, (22, 7, 16), facing="west", roof=STEEL)
+    crane_load(s, 9, 14, "auto_hook")
+    return s, (3.0, 4.0, 27.5), (13.0, 7.0, 14.0)
+
+
+def heavy_crane():
+    """A heavy crane: a 2 x 2 Triple boom, 14 long, with a Crane Hook holding a big load."""
+    s = Structure(*SIZE)
+    grass(s)
+    box(s, 17, 0, 11, 24, 0, 17, "minecraft:gray_concrete")
+    box(s, 18, 1, 12, 22, 1, 16, STEEL)
+    box(s, 19, 2, 13, 20, 12, 14, IRON)
+    boom_square(s, "triple", (5, 11, 14), 14, ponder=False)
+    box(s, 21, 11, 13, 25, 12, 14, STEEL)
+    box(s, 24, 9, 12, 25, 10, 15, STEEL)
+    crane_load(s, 5, 14, "crane_hook", dye=YELLOW)
+    for z in (11, 17):
+        s.set((18 if z == 11 else 22, 2, z), m("warning_beacon"), face="floor", facing="south")
+    return s, (2.0, 3.0, 27.5), (12.0, 8.0, 14.0)
+
+
+def gallery_crane():
+    """The crane parts in the studio: Double and Triple booms (1 x 1 and 2 x 2), both hooks, the eye."""
+    s = Structure(*SIZE)
+    studio(s)
+    y = plinth(s, 4, 12, 7, 12)
+    boom_row(s, "double", (4, y, 12), 4, ponder=False)
+    y = plinth(s, 4, 15, 7, 15)
+    boom_row(s, "triple", (4, y, 15), 4, ponder=False)
+    y = plinth(s, 4, 18, 7, 19)
+    boom_square(s, "triple", (4, y, 19), 4, ponder=False)
+    for x, hook in ((13, "auto_hook"), (17, "crane_hook")):
+        y = plinth(s, x, 13, height=3)
+        s.set((x, y, 13), m(hook), facing="west", latched="false")
+    y = plinth(s, 21, 13)
+    s.set((21, y, 13), m("polished_iron_plating"))
+    s.set((21, y + 1, 13), m("lifting_eye"), face="floor", facing="north")
+    return s, (13.5, 6.5, 1.5), (13.0, 2.5, 15.0)
+
+
+def gallery_crane_colours():
+    """Every colour of the boom, both hooks and the Operator Console, on steps."""
+    s = Structure(*SIZE)
+    studio(s)
+    x0 = 5
+    rows = ((12, 1, "double_telescopic_boom"), (14, 2, "auto_hook"), (16, 3, "crane_hook"),
+            (18, 4, "operator_console"))
+    for z, h, name in rows:
+        box(s, x0 - 1, 1, z, x0 + len(VERSIONS), h, z, PLINTH)
+        for i, dye in enumerate(VERSIONS):
+            pos = (x0 + i, h + 1, z)
+            if name == "double_telescopic_boom":
+                s.set(pos, painted(dye, name), facing="north", through="false", shaft="true")
+            elif name == "operator_console":
+                s.set(pos, painted(dye, name), {"id": m("operator_console")}, facing="north")
+            else:
+                s.set(pos, painted(dye, name), facing="west", latched="false")
+    return s, (13.5, 8.5, 1.5), (13.5, 3.0, 15.0)
+
+
 SCENES = {
     "excavator": excavator,
     "bulldozer": bulldozer,
@@ -505,6 +715,14 @@ SCENES = {
     "gallery_hydraulics": gallery_hydraulics,
     "gallery_barriers": gallery_barriers,
     "gallery_blocks": gallery_blocks,
+    "big_excavator": big_excavator,
+    "big_bulldozer": big_bulldozer,
+    "big_dump_truck": big_dump_truck,
+    "wheel_loader": wheel_loader,
+    "tower_crane": tower_crane,
+    "heavy_crane": heavy_crane,
+    "gallery_crane": gallery_crane,
+    "gallery_crane_colours": gallery_crane_colours,
 }
 
 
