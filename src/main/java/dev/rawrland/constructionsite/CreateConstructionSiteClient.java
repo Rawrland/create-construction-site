@@ -12,7 +12,6 @@ import dev.rawrland.constructionsite.client.ponder.ConstructionSitePonderPlugin;
 import dev.rawrland.constructionsite.registry.ModBlockEntities;
 import dev.rawrland.constructionsite.registry.ModEntities;
 import dev.rawrland.constructionsite.registry.ModItems;
-import dev.rawrland.constructionsite.registry.PaintedItems;
 import dev.rawrland.constructionsite.client.MetalBlockTextures;
 import net.createmod.catnip.lang.FontHelper;
 import net.createmod.ponder.foundation.PonderIndex;
@@ -50,6 +49,9 @@ public class CreateConstructionSiteClient {
         // Create's connected textures for the Painted Metal Blocks: one frame around a whole wall.
         MetalBlockTextures.register();
 
+        // The Crane Hook's turning hook part, as a separate model (made known to the game before models load).
+        dev.rawrland.constructionsite.client.CraneHookRenderer.init();
+
         // Create's Ponder scenes for the mod's tools (hold W over an item).
         PonderIndex.addPlugin(new ConstructionSitePonderPlugin());
     }
@@ -65,31 +67,17 @@ public class CreateConstructionSiteClient {
     private static void clientSetup(FMLClientSetupEvent event) {
         // Create's "Hold [Shift] for Summary" tooltips, the same way Create registers its own items.
         // The text comes from the language file: the item's name key plus ".tooltip.summary" and so on.
+        // Only for blocks without a Ponder scene: a block with Ponder scenes is explained there and gets
+        // no Shift text (owner, 22 November 2026): the tools, the dump body and the telescopic booms.
         event.enqueueWork(() -> {
-            // Painted versions share the bare tool's text, as Create's seats do.
-            addCreateTooltips(ModItems.EXCAVATOR_BUCKETS);
-            addCreateTooltips(ModItems.BULLDOZER_BLADES);
-            addCreateTooltips(ModItems.DUMP_BODIES);
             // The site barriers: a short hint at what they can do.
             addCreateTooltip(ModItems.TRAFFIC_CONE.get());
             addCreateTooltip(ModItems.WARNING_FLASHER.get());
             addCreateTooltip(ModItems.WARNING_BEACON.get());
             addCreateTooltip(ModItems.SITE_FENCE.get());
-            // Hydraulic cylinder prototype.
-            addCreateTooltip(ModItems.CYLINDER_MOUNT.get());
-            addCreateTooltip(ModItems.HYDRAULIC_CYLINDER.get());
-            addCreateTooltip(ModItems.OPERATOR_CONSOLE.get());
+            // The Hydraulic Cylinder, its mounts and the Operator Console have Ponder scenes since
+            // 28 November 2026, so no Shift text any more.
         });
-    }
-
-    private static void addCreateTooltips(PaintedItems<?> items) {
-        Item bare = items.bare().get();
-        for (Item item : items.items()) {
-            if (item != bare) {
-                ItemDescription.referKey(item, () -> bare);
-            }
-            addCreateTooltip(item);
-        }
     }
 
     private static void addCreateTooltip(Item item) {
@@ -102,8 +90,14 @@ public class CreateConstructionSiteClient {
         event.registerBlockEntityRenderer(ModBlockEntities.DUMP_BODY.get(), DumpBodyRenderer::new);
         event.registerEntityRenderer(ModEntities.FALLING_MATERIAL.get(), FallingMaterialRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.CYLINDER_MOUNT.get(), HydraulicCylinderRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.TELESCOPIC_BOOM.get(),
+            dev.rawrland.constructionsite.client.TelescopicBoomRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.OPERATOR_CONSOLE.get(),
             dev.rawrland.constructionsite.client.OperatorConsoleRenderer::new);
+        // Crane Hook: the hook part under the swivel collar turns with the held eye (both hooks
+        // share the block entity type; the renderer draws nothing for the Release Hook).
+        event.registerBlockEntityRenderer(ModBlockEntities.AUTO_HOOK.get(),
+            dev.rawrland.constructionsite.client.CraneHookRenderer::new);
     }
 
     private static void registerMenuScreens(net.neoforged.neoforge.client.event.RegisterMenuScreensEvent event) {

@@ -10,7 +10,6 @@ import dev.rawrland.constructionsite.content.bucket.BucketGroup;
 import dev.rawrland.constructionsite.content.bucket.BucketMount;
 import dev.rawrland.constructionsite.content.bucket.BucketTeeth;
 import dev.rawrland.constructionsite.content.bucket.ExcavatorBucketBlockEntity;
-import dev.rawrland.constructionsite.compat.Mods;
 import dev.rawrland.constructionsite.compat.aeronautics.client.BucketRopeRendering;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -69,10 +68,8 @@ public class ExcavatorBucketRenderer implements BlockEntityRenderer<ExcavatorBuc
             return;
         }
         // A rope is drawn by the block that owns it, with Create Aeronautics' own drawing code.
-        // For a block without a rope of its own this draws nothing. Ropes need Create Aeronautics.
-        if (Mods.AERONAUTICS) {
-            BucketRopeRendering.renderRope(bucket, partialTick, poseStack, bufferSource);
-        }
+        // For a block without a rope of its own this draws nothing.
+        BucketRopeRendering.renderRope(bucket, partialTick, poseStack, bufferSource);
         // In a joined bucket only the anchor block draws.
         if (!bucket.isAnchor()) {
             return;
@@ -125,13 +122,11 @@ public class ExcavatorBucketRenderer implements BlockEntityRenderer<ExcavatorBuc
         float step2Z = STEP_2_Z * s, backY = BACK_START_Y * s;
         float backZ = BACK_Z * s;
 
-        // The front of the walls around the opening: one ring, all in the outline colour. It is too
-        // thin for a frame and a fill; drawn as a framed panel, its corners showed a few stray
-        // bright fill pixels (owner, 20 October 2026).
-        p.outline(painted, 2, -1, open, 0, w, 0, t);
-        p.outline(painted, 2, -1, open, 0, w, top - t, top);
-        p.outline(painted, 2, -1, open, 0, t, t, top - t);
-        p.outline(painted, 2, -1, open, w - t, w, t, top - t);
+        // The front of the walls around the opening: one ring with the body's own frame edge, the
+        // rim outside and the bevel inside it, its corners from the frame texture's own (owner,
+        // 27 November 2026: "the front seems boring"; before, one ring all in the outline colour,
+        // and a dark steel lip was tried and dropped the same evening).
+        p.ring(painted, 2, -1, open, 0, w, 0, top, t);
 
         // Outside: bottom, first step (back and underside), second step, back, roof.
         p.rect(painted, 1, -1, 0, 0, w, open, step1Z);
@@ -215,7 +210,7 @@ public class ExcavatorBucketRenderer implements BlockEntityRenderer<ExcavatorBuc
         if (hook.hasRope()) {
             return true;
         }
-        return Mods.AERONAUTICS && BucketRopeRendering.showsRopeInPonder(hook);
+        return BucketRopeRendering.showsRopeInPonder(hook);
     }
 
     // -------------------------------------------------------------- the mount
@@ -396,9 +391,9 @@ public class ExcavatorBucketRenderer implements BlockEntityRenderer<ExcavatorBuc
 
     /**
      * The space taken by the rope this block owns in the player's game, or null.
-     * Of a rope's two ends, one owns it. Always null without Create Aeronautics.
+     * Of a rope's two ends, one owns it.
      */
     private static AABB ownedRopeBounds(ExcavatorBucketBlockEntity bucket) {
-        return Mods.AERONAUTICS ? BucketRopeRendering.ownedRopeBounds(bucket) : null;
+        return BucketRopeRendering.ownedRopeBounds(bucket);
     }
 }

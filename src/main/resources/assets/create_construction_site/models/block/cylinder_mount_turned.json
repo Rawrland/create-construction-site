@@ -2,8 +2,9 @@
   "parent": "minecraft:block/block",
   "textures": {
     "base": "create_construction_site:block/cylinder_mount_base",
-    "ear": "create_construction_site:block/cylinder_eye",
+    "ear": "create_construction_site:block/cylinder_mount_ear",
     "pin": "create_construction_site:block/cylinder_rod",
+    "pin_end": "create_construction_site:block/cylinder_rod_end",
     "particle": "create_construction_site:block/dark_steel_fill"
   },
   "elements": [
@@ -99,9 +100,9 @@
         "east": {
           "texture": "#ear",
           "uv": [
-            2,
             0,
-            4,
+            0,
+            2,
             9
           ]
         },
@@ -117,29 +118,31 @@
         "west": {
           "texture": "#ear",
           "uv": [
-            2,
             0,
-            4,
+            0,
+            2,
             9
           ]
         },
         "up": {
           "texture": "#ear",
           "uv": [
-            2,
             0,
-            4,
-            6
-          ]
+            0,
+            6,
+            2
+          ],
+          "rotation": 90
         },
         "down": {
           "texture": "#ear",
           "uv": [
-            2,
             0,
-            4,
-            6
-          ]
+            0,
+            6,
+            2
+          ],
+          "rotation": 90
         }
       }
     },
@@ -167,9 +170,9 @@
         "east": {
           "texture": "#ear",
           "uv": [
-            2,
             0,
-            4,
+            0,
+            2,
             9
           ]
         },
@@ -185,29 +188,31 @@
         "west": {
           "texture": "#ear",
           "uv": [
-            2,
             0,
-            4,
+            0,
+            2,
             9
           ]
         },
         "up": {
           "texture": "#ear",
           "uv": [
-            2,
             0,
-            4,
-            6
-          ]
+            0,
+            6,
+            2
+          ],
+          "rotation": 90
         },
         "down": {
           "texture": "#ear",
           "uv": [
-            2,
             0,
-            4,
-            6
-          ]
+            0,
+            6,
+            2
+          ],
+          "rotation": 90
         }
       }
     },
@@ -224,7 +229,7 @@
       ],
       "faces": {
         "north": {
-          "texture": "#pin",
+          "texture": "#pin_end",
           "uv": [
             0,
             0,
@@ -243,7 +248,7 @@
           "rotation": 90
         },
         "south": {
-          "texture": "#pin",
+          "texture": "#pin_end",
           "uv": [
             0,
             0,

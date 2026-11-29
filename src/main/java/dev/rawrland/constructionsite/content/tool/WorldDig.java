@@ -1,6 +1,5 @@
 package dev.rawrland.constructionsite.content.tool;
 
-import dev.rawrland.constructionsite.compat.Mods;
 import dev.rawrland.constructionsite.compat.aeronautics.SableWorld;
 import dev.rawrland.constructionsite.registry.ModTags;
 import net.minecraft.core.BlockPos;
@@ -51,11 +50,10 @@ public final class WorldDig {
 
     /**
      * True if this place belongs to a Create Aeronautics simulated contraption, not
-     * to the normal world. Always false without Create Aeronautics, which is the
-     * only thing that makes such contraptions.
+     * to the normal world.
      */
     public static boolean isOnSimulatedContraption(ServerLevel level, BlockPos pos) {
-        return Mods.AERONAUTICS && SableWorld.isOnSubLevel(level, pos);
+        return SableWorld.isOnSubLevel(level, pos);
     }
 
     /**

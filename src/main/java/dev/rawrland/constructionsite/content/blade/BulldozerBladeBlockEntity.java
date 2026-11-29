@@ -44,6 +44,10 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import dev.ryanhcode.sable.Sable;
+import dev.ryanhcode.sable.api.block.BlockEntitySubLevelActor;
+import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import dev.rawrland.constructionsite.compat.aeronautics.SableToolHost;
 
 /**
  * Holds part of a blade's load and does the blade's work: taking the blocks in
@@ -67,22 +71,17 @@ import java.util.Set;
  * block is on a contraption. That is why a blade standing in the normal world
  * never does anything. Two kinds of contraption call it:
  * <ul>
- *     <li>Create Aeronautics' simulated contraptions: Sable calls the tick of
- *     {@code AeroBladeBlockEntity}, which calls {@link #tickOnSimulatedContraption}.</li>
+ *     <li>Create Aeronautics' simulated contraptions: Sable calls
+ *     {@link #sable$tick}, which calls {@link #tickOnSimulatedContraption}.</li>
  *     <li>Create's own contraptions (bearings, pistons, minecarts, trains): there the
  *     block has no block entity of its own while it moves. A stand-in copy made
  *     from its saved data does the work (see {@link ContraptionToolShadow}).</li>
  * </ul>
  * Where the work needs to know where the blade is in the world, it asks its
  * {@link ToolHost}, which is different for the two kinds.
- *
- * This class works without Create Aeronautics. When Create Aeronautics is
- * installed, the mod uses its subclass {@code compat.aeronautics.AeroBladeBlockEntity}
- * instead, which adds the tick on simulated contraptions. This class must never
- * name a Create Aeronautics, Simulated or Sable class.
  */
 public class BulldozerBladeBlockEntity extends SmartBlockEntity
-    implements IHaveGoggleInformation, ContraptionTool {
+    implements IHaveGoggleInformation, ContraptionTool, BlockEntitySubLevelActor {
 
     /**
      * Distance from the block centre to the probe points, along the working face's direction.
@@ -486,7 +485,7 @@ public class BulldozerBladeBlockEntity extends SmartBlockEntity
 
     /**
      * One tick on a Create Aeronautics simulated contraption, called by
-     * AeroBladeBlockEntity with the host that knows where the contraption is.
+     * {@link #sable$tick} with the host that knows where the contraption is.
      */
     protected void tickOnSimulatedContraption(ServerLevel serverLevel, ToolHost simulatedHost) {
         // It is not known whether assembling a contraption runs the normal
@@ -1043,6 +1042,16 @@ public class BulldozerBladeBlockEntity extends SmartBlockEntity
         // Not saved: only ever in the data a Create contraption puts the block down with.
         if (tag.getBoolean(ContraptionTool.TAG_REGROUP_AFTER_MOVE)) {
             regroupAfterMove = true;
+        }
+    }
+
+    // ------------------------------------------------------------------ Create Aeronautics
+
+    /** Sable calls this once per server tick while the blade is part of a Create Aeronautics vehicle. */
+    @Override
+    public void sable$tick(ServerSubLevel subLevel) {
+        if (level instanceof ServerLevel serverLevel && Sable.HELPER.getContaining(this) == subLevel) {
+            tickOnSimulatedContraption(serverLevel, new SableToolHost(serverLevel));
         }
     }
 }

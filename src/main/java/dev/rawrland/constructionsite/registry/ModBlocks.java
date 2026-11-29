@@ -1,7 +1,5 @@
 package dev.rawrland.constructionsite.registry;
 
-import dev.rawrland.constructionsite.compat.Mods;
-import dev.rawrland.constructionsite.compat.aeronautics.AeroBucketBlock;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
@@ -38,13 +36,7 @@ public final class ModBlocks {
 
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(CreateConstructionSite.MODID);
 
-    /**
-     * With Create Aeronautics installed the bucket is its subclass with ropes
-     * (see compat.aeronautics). Chosen once here; the id is the same either way,
-     * so worlds open with or without Create Aeronautics.
-     */
-    private static final Function<BlockBehaviour.Properties, ExcavatorBucketBlock> BUCKET_FACTORY =
-        Mods.AERONAUTICS ? AeroBucketBlock::new : ExcavatorBucketBlock::new;
+    private static final Function<BlockBehaviour.Properties, ExcavatorBucketBlock> BUCKET_FACTORY = ExcavatorBucketBlock::new;
 
     /** Every tool comes bare and in the 16 dye colours, each its own block (see ToolPaint). */
     public static final PaintedBlocks<ExcavatorBucketBlock> EXCAVATOR_BUCKETS = painted(
@@ -167,6 +159,48 @@ public final class ModBlocks {
         "cylinder_mount", CylinderMountBlock::new,
         BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(1.5F, 6.0F).sound(SoundType.METAL).noOcclusion());
 
+    // --- telescopic boom (add-telescopic-boom) ---------------------------------------------
+    // A row of boom blocks is one boom; the front block draws it, so the blocks have no model.
+    // Bare brass and the 16 colours, like the tools; only the brass sections take the paint
+    // (owner, 22 November 2026). Different colours do not join (BoomGroup compares the block).
+    public static final PaintedBlocks<dev.rawrland.constructionsite.content.boom.TelescopicBoomBlock> DOUBLE_TELESCOPIC_BOOMS =
+        painted("double_telescopic_boom",
+            p -> new dev.rawrland.constructionsite.content.boom.TelescopicBoomBlock(2, p),
+            p -> metal(p).noOcclusion());
+    public static final PaintedBlocks<dev.rawrland.constructionsite.content.boom.TelescopicBoomBlock> TRIPLE_TELESCOPIC_BOOMS =
+        painted("triple_telescopic_boom",
+            p -> new dev.rawrland.constructionsite.content.boom.TelescopicBoomBlock(3, p),
+            p -> metal(p).noOcclusion());
+    /** The bare versions, under the booms' original ids. */
+    public static final DeferredBlock<dev.rawrland.constructionsite.content.boom.TelescopicBoomBlock> DOUBLE_TELESCOPIC_BOOM =
+        DOUBLE_TELESCOPIC_BOOMS.bare();
+    public static final DeferredBlock<dev.rawrland.constructionsite.content.boom.TelescopicBoomBlock> TRIPLE_TELESCOPIC_BOOM =
+        TRIPLE_TELESCOPIC_BOOMS.bare();
+
+    /** The part of a boom that is out while it stands still: solid, drawn by the boom, no item. */
+    public static final DeferredBlock<dev.rawrland.constructionsite.content.boom.BoomExtensionBlock> BOOM_EXTENSION =
+        BLOCKS.registerBlock("telescopic_boom_extension", dev.rawrland.constructionsite.content.boom.BoomExtensionBlock::new,
+            metal(BlockBehaviour.Properties.of().mapColor(MapColor.METAL)).noOcclusion().noLootTable());
+
+    // --- crane hook (add-auto-hook) ---------------------------------------------------------
+    // Bare brass and the 16 colours, like the tools; only the brass hook block takes the paint
+    // (owner, 28 November 2026).
+    private static final Function<BlockBehaviour.Properties, dev.rawrland.constructionsite.content.hook.AutoHookBlock> HOOK_FACTORY =
+        dev.rawrland.constructionsite.content.hook.AutoHookBlock::new;
+    public static final PaintedBlocks<dev.rawrland.constructionsite.content.hook.AutoHookBlock> AUTO_HOOKS =
+        painted("auto_hook", HOOK_FACTORY, p -> metal(p).noOcclusion());
+    public static final DeferredBlock<dev.rawrland.constructionsite.content.hook.AutoHookBlock> AUTO_HOOK = AUTO_HOOKS.bare();
+    /** The Crane Hook: the J-hook with a latch; the load turns freely on it (the Release Hook, id auto_hook, is hinged). */
+    public static final PaintedBlocks<dev.rawrland.constructionsite.content.hook.AutoHookBlock> CRANE_HOOKS =
+        painted("crane_hook", p -> new dev.rawrland.constructionsite.content.hook.AutoHookBlock(p, false),
+            p -> metal(p).noOcclusion());
+    public static final DeferredBlock<dev.rawrland.constructionsite.content.hook.AutoHookBlock> CRANE_HOOK = CRANE_HOOKS.bare();
+    /** The lifting point of a load: placed on any face like a lever. */
+    public static final DeferredBlock<dev.rawrland.constructionsite.content.hook.LiftingEyeBlock> LIFTING_EYE =
+        BLOCKS.registerBlock("lifting_eye", dev.rawrland.constructionsite.content.hook.LiftingEyeBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(1.5F, 6.0F).sound(SoundType.METAL)
+                .noOcclusion().requiresCorrectToolForDrops());
+
     private static BlockBehaviour.Properties lamp() {
         return BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(0.3F).sound(SoundType.LANTERN)
             .noOcclusion().lightLevel(state -> WarningLampBlock.LIGHT);
@@ -216,11 +250,15 @@ public final class ModBlocks {
     private ModBlocks() {
     }
 
-    /** Operator Console: five throttle levers on Redstone Link frequencies (add-operator-console). */
+    /**
+     * Operator Console: five throttle levers on Redstone Link frequencies (add-operator-console).
+     * Bare brass and the 16 colours; only the brass casing takes the paint (owner, 28 November 2026).
+     */
+    public static final PaintedBlocks<dev.rawrland.constructionsite.content.console.OperatorConsoleBlock> OPERATOR_CONSOLES =
+        painted("operator_console", dev.rawrland.constructionsite.content.console.OperatorConsoleBlock::new,
+            p -> p.strength(1.5F, 6.0F).sound(SoundType.METAL).noOcclusion());
     public static final DeferredBlock<dev.rawrland.constructionsite.content.console.OperatorConsoleBlock> OPERATOR_CONSOLE =
-        BLOCKS.registerBlock("operator_console", dev.rawrland.constructionsite.content.console.OperatorConsoleBlock::new,
-            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(1.5F, 6.0F).sound(SoundType.METAL)
-                .noOcclusion());
+        OPERATOR_CONSOLES.bare();
 
     public static void register(IEventBus modEventBus) {
         BLOCKS.register(modEventBus);

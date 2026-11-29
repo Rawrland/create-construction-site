@@ -84,9 +84,8 @@ public class CylinderMountBlock extends DirectionalBlock implements EntityBlock,
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        // Through the registered type, so that with Create Aeronautics the subclass that takes
-        // part in Sable's physics steps is made, also for placed and assembled mounts. (Before
-        // 30 October 2026 this made the plain class, and only mounts loaded from a save pushed.)
+        // Through the registered type (before 30 October 2026 placed and assembled mounts got a
+        // class that did not take part in Sable's physics steps, and only mounts loaded from a save pushed).
         return ModBlockEntities.CYLINDER_MOUNT.get().create(pos, state);
     }
 
@@ -153,12 +152,14 @@ public class CylinderMountBlock extends DirectionalBlock implements EntityBlock,
     private static void breakCylinder(Level level, BlockPos pos, CylinderMountBlockEntity end) {
         CylinderMountBlockEntity other = end.partner();
         boolean drop = end.isBarrelEnd() || other != null;
+        // The item in the cylinder's paint; read before unlinking forgets it.
+        ItemStack item = new ItemStack(ModItems.HYDRAULIC_CYLINDERS.get(end.paint()).get());
         if (other != null) {
             other.unlink();
         }
         end.unlink();
         if (drop) {
-            Block.popResource(level, pos, new ItemStack(ModItems.HYDRAULIC_CYLINDER.get()));
+            Block.popResource(level, pos, item);
         }
     }
 
@@ -169,9 +170,10 @@ public class CylinderMountBlock extends DirectionalBlock implements EntityBlock,
      */
     private static void loosenLonelyEnd(Level level, BlockPos pos, CylinderMountBlockEntity end) {
         boolean drop = end.isBarrelEnd();
+        ItemStack item = new ItemStack(ModItems.HYDRAULIC_CYLINDERS.get(end.paint()).get());
         end.unlink();
         if (drop) {
-            Block.popResource(level, pos, new ItemStack(ModItems.HYDRAULIC_CYLINDER.get()));
+            Block.popResource(level, pos, item);
         }
     }
 

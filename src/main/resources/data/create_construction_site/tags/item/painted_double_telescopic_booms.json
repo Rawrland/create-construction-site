@@ -1,0 +1,21 @@
+{
+  "replace": false,
+  "values": [
+    "create_construction_site:white_double_telescopic_boom",
+    "create_construction_site:light_gray_double_telescopic_boom",
+    "create_construction_site:gray_double_telescopic_boom",
+    "create_construction_site:black_double_telescopic_boom",
+    "create_construction_site:brown_double_telescopic_boom",
+    "create_construction_site:red_double_telescopic_boom",
+    "create_construction_site:orange_double_telescopic_boom",
+    "create_construction_site:yellow_double_telescopic_boom",
+    "create_construction_site:lime_double_telescopic_boom",
+    "create_construction_site:green_double_telescopic_boom",
+    "create_construction_site:cyan_double_telescopic_boom",
+    "create_construction_site:light_blue_double_telescopic_boom",
+    "create_construction_site:blue_double_telescopic_boom",
+    "create_construction_site:purple_double_telescopic_boom",
+    "create_construction_site:magenta_double_telescopic_boom",
+    "create_construction_site:pink_double_telescopic_boom"
+  ]
+}

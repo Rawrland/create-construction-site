@@ -1,0 +1,13 @@
+{
+  "type": "create:splashing",
+  "ingredients": [
+    {
+      "tag": "create_construction_site:painted_hydraulic_cylinders"
+    }
+  ],
+  "results": [
+    {
+      "id": "create_construction_site:hydraulic_cylinder"
+    }
+  ]
+}

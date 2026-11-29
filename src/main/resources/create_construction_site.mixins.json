@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.rawrland.constructionsite.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "PonderUIMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

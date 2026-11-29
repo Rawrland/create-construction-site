@@ -28,6 +28,11 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.CYLINDER_MOUNT.get());
                 output.accept(ModItems.HYDRAULIC_CYLINDER.get());
                 output.accept(ModItems.OPERATOR_CONSOLE.get());
+                output.accept(ModItems.DOUBLE_TELESCOPIC_BOOM.get());
+                output.accept(ModItems.TRIPLE_TELESCOPIC_BOOM.get());
+                output.accept(ModItems.CRANE_HOOK.get());
+                output.accept(ModItems.AUTO_HOOK.get());
+                output.accept(ModItems.LIFTING_EYE.get());
 
                 // 2. Site barriers.
                 output.accept(ModItems.TRAFFIC_CONE.get());
@@ -63,6 +68,12 @@ public final class ModCreativeTabs {
                 colours(output, ModItems.EXCAVATOR_BUCKETS);
                 colours(output, ModItems.BULLDOZER_BLADES);
                 colours(output, ModItems.DUMP_BODIES);
+                colours(output, ModItems.DOUBLE_TELESCOPIC_BOOMS);
+                colours(output, ModItems.TRIPLE_TELESCOPIC_BOOMS);
+                colours(output, ModItems.HYDRAULIC_CYLINDERS);
+                colours(output, ModItems.OPERATOR_CONSOLES);
+                colours(output, ModItems.CRANE_HOOKS);
+                colours(output, ModItems.AUTO_HOOKS);
                 for (int i = 1; i < ModItems.BRASS_PLATING.all().size(); i++) {
                     output.accept(ModItems.BRASS_PLATING.all().get(i).get());
                     output.accept(ModItems.BRASS_PLATING_STAIRS.all().get(i).get());

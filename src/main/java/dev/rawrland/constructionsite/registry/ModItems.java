@@ -67,9 +67,43 @@ public final class ModItems {
 
     // Hydraulic cylinder (prototype): the mount, and the cylinder that links two mounts.
     public static final DeferredItem<BlockItem> CYLINDER_MOUNT = ITEMS.registerSimpleBlockItem(ModBlocks.CYLINDER_MOUNT);
-    public static final DeferredItem<BlockItem> OPERATOR_CONSOLE = ITEMS.registerSimpleBlockItem(ModBlocks.OPERATOR_CONSOLE);
-    public static final DeferredItem<HydraulicCylinderItem> HYDRAULIC_CYLINDER = ITEMS.register("hydraulic_cylinder",
-        () -> new HydraulicCylinderItem(new Item.Properties()));
+    // Bare and the 16 colours (owner, 28 November 2026).
+    public static final PaintedItems<BlockItem> OPERATOR_CONSOLES = painted(ModBlocks.OPERATOR_CONSOLES, BlockItem::new);
+    public static final DeferredItem<BlockItem> OPERATOR_CONSOLE = OPERATOR_CONSOLES.bare();
+    /** Bare and in the 16 colours: only its brass collars take the paint (owner, 22 November 2026). */
+    public static final PaintedItems<HydraulicCylinderItem> HYDRAULIC_CYLINDERS = paintedCylinders();
+    public static final DeferredItem<HydraulicCylinderItem> HYDRAULIC_CYLINDER = HYDRAULIC_CYLINDERS.bare();
+
+    // Telescopic boom (add-telescopic-boom).
+    // Their own item: placed on a 2 x 2 boom, it adds a whole slice.
+    // Bare and the 16 colours (owner, 22 November 2026).
+    public static final PaintedItems<dev.rawrland.constructionsite.content.boom.TelescopicBoomItem> DOUBLE_TELESCOPIC_BOOMS =
+        painted(ModBlocks.DOUBLE_TELESCOPIC_BOOMS, dev.rawrland.constructionsite.content.boom.TelescopicBoomItem::new);
+    public static final PaintedItems<dev.rawrland.constructionsite.content.boom.TelescopicBoomItem> TRIPLE_TELESCOPIC_BOOMS =
+        painted(ModBlocks.TRIPLE_TELESCOPIC_BOOMS, dev.rawrland.constructionsite.content.boom.TelescopicBoomItem::new);
+    /** The bare versions, under the booms' original ids. */
+    public static final DeferredItem<dev.rawrland.constructionsite.content.boom.TelescopicBoomItem> DOUBLE_TELESCOPIC_BOOM =
+        DOUBLE_TELESCOPIC_BOOMS.bare();
+    public static final DeferredItem<dev.rawrland.constructionsite.content.boom.TelescopicBoomItem> TRIPLE_TELESCOPIC_BOOM =
+        TRIPLE_TELESCOPIC_BOOMS.bare();
+
+    // Crane hook (add-auto-hook).
+    // Bare and the 16 colours (owner, 28 November 2026).
+    public static final PaintedItems<BlockItem> AUTO_HOOKS = painted(ModBlocks.AUTO_HOOKS, BlockItem::new);
+    public static final DeferredItem<BlockItem> AUTO_HOOK = AUTO_HOOKS.bare();
+    public static final PaintedItems<BlockItem> CRANE_HOOKS = painted(ModBlocks.CRANE_HOOKS, BlockItem::new);
+    public static final DeferredItem<BlockItem> CRANE_HOOK = CRANE_HOOKS.bare();
+    public static final DeferredItem<BlockItem> LIFTING_EYE = ITEMS.registerSimpleBlockItem(ModBlocks.LIFTING_EYE);
+
+    /** The Hydraulic Cylinder in every paint version: "hydraulic_cylinder", "yellow_hydraulic_cylinder" and so on. */
+    private static PaintedItems<HydraulicCylinderItem> paintedCylinders() {
+        List<DeferredItem<HydraulicCylinderItem>> versions = new ArrayList<>();
+        for (net.minecraft.world.item.DyeColor colour : dev.rawrland.constructionsite.content.tool.ToolPaint.VERSIONS) {
+            versions.add(ITEMS.register(dev.rawrland.constructionsite.content.tool.ToolPaint.id(colour, "hydraulic_cylinder"),
+                () -> new HydraulicCylinderItem(colour, new Item.Properties())));
+        }
+        return new PaintedItems<>(versions);
+    }
 
     /** One item per version of a painted block, under the same id. */
     private static <B extends Block, I extends Item> PaintedItems<I> painted(PaintedBlocks<B> blocks,

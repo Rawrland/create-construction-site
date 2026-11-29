@@ -1,0 +1,13 @@
+{
+  "type": "create:splashing",
+  "ingredients": [
+    {
+      "tag": "create_construction_site:painted_double_telescopic_booms"
+    }
+  ],
+  "results": [
+    {
+      "id": "create_construction_site:double_telescopic_boom"
+    }
+  ]
+}

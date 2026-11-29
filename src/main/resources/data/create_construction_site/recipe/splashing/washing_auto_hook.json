@@ -1,0 +1,13 @@
+{
+  "type": "create:splashing",
+  "ingredients": [
+    {
+      "tag": "create_construction_site:painted_auto_hooks"
+    }
+  ],
+  "results": [
+    {
+      "id": "create_construction_site:auto_hook"
+    }
+  ]
+}

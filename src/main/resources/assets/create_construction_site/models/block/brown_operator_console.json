@@ -1,0 +1,7 @@
+{
+  "parent": "create_construction_site:block/operator_console",
+  "textures": {
+    "brass": "create_construction_site:block/painted_steel_brown",
+    "particle": "create_construction_site:block/painted_steel_brown"
+  }
+}

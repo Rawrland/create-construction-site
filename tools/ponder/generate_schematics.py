@@ -33,6 +33,10 @@ Create's white concrete and snow checker pattern:
 - dump_body/tipping        9x9: a full dump body 3 by 3 by 1, closed on all sides as placed, at x 3..5, y 2, z 3..5 on a Mechanical Bearing facing
                            north at x 4, y 2, z 6, with a Creative Motor behind it and casings under both.
 - dump_body/simulated      9x9: a full dump body on a Create Aeronautics Swivel Bearing (see dump_body_simulated).
+- telescopic_boom/extending, /clutch, /sizes 9x9: see boom_extending, boom_clutch and boom_sizes.
+- auto_hook/lifting         9x9: see hook_lifting (needs Create Aeronautics).
+- auto_hook/hooks, auto_hook/channel 9x9: see hook_hooks and hook_channel.
+- hydraulic_cylinder/linking, operator_console/controls 9x9: see cylinder_linking and console_controls.
 - excavator_bucket/simulated and bulldozer_blade/simulated 9x9: the owner's small vehicle with a
                            1 high, 3 wide bucket or blade at its front (see vehicle()); needs
                            Create Aeronautics.
@@ -460,6 +464,202 @@ def dump_body_simulated():
     return s
 
 
+# --- the telescopic boom (add-telescopic-boom) -------------------------------------------------
+# Field names from TelescopicBoomBlockEntity.write. "Ponder" marks a boom in a Ponder scene: it does
+# not tick there, and the scene slides it out against Ponder's clock (TelescopicBoomBlockEntity.ponderGlide).
+
+
+def block_pos_long(dx, dy, dz):
+    """Minecraft's BlockPos.asLong: x in the top 26 bits, z in the next 26, y in the low 12 (signed)."""
+    value = ((dx & 0x3FFFFFF) << 38) | ((dz & 0x3FFFFFF) << 12) | (dy & 0xFFF)
+    return value - (1 << 64) if value >= 1 << 63 else value
+
+
+def boom_nbt(anchor_offset, length, size=1, offset=0.0, shaft_corner=0, ponder=True):
+    tag = {
+        "id": f"{MOD}:telescopic_boom",
+        "Offset": Float(offset), "Direction": Int(1), "Blocked": Byte(0),
+        "Length": Int(length), "Size": Int(size), "ShaftCorner": Int(shaft_corner),
+        "AnchorOffset": Long(block_pos_long(*anchor_offset)),
+    }
+    if ponder:
+        tag["Ponder"] = Byte(1)
+    return tag
+
+
+def boom_row(s, kind, front, length, offset=0.0, ponder=True, rear_powered=False):
+    """
+    A boom 1 wide facing west ("double" or "triple"), front block at front, length blocks toward +x.
+    ponder=False writes no block entity data: placed in a world, the boom works itself out.
+    """
+    fx, y, z = front
+    for i in range(length):
+        x = fx + i
+        rear = i == length - 1
+        nbt = boom_nbt((fx - x, 0, 0), length, offset=offset if i == 0 else 0.0) if ponder else None
+        s.set((x, y, z), f"{MOD}:{kind}_telescopic_boom", nbt, facing="west",
+              through="false" if rear and not rear_powered else "true", shaft="true")
+
+
+def boom_square(s, kind, front, length, shaft_corner=0, ponder=True):
+    """
+    A 2 x 2 boom facing west, length blocks toward +x. Seen from behind (looking west), corner 0 is
+    bottom left (the front block at front is the anchor), corner 1 to its right (-z), 2 and 3 above.
+    """
+    fx, fy, fz = front
+    for corner in range(4):
+        y = fy + (corner >> 1)
+        z = fz - (corner & 1)
+        for i in range(length):
+            x = fx + i
+            rear = i == length - 1
+            nbt = boom_nbt((fx - x, fy - y, fz - z), length, size=2, shaft_corner=shaft_corner) if ponder else None
+            s.set((x, y, z), f"{MOD}:{kind}_telescopic_boom", nbt, facing="west",
+                  through="false" if rear else "true", shaft="true" if corner == shaft_corner else "false")
+
+
+def boom_extending():
+    """
+    A Double Telescopic Boom 2 long at x 5..6, y 1, z 4, facing west; a shaft at x 7 and a Creative
+    Motor at x 8 drive it from behind. In front of its tip: Andesite Casings at x 4, y 1..2, z 4 and
+    x 4, y 1, z 5 (glued to each other in the story).
+    """
+    s = Structure(9, 4, 9)
+    ground(s, 9, 9)
+    boom_row(s, "double", (5, 1, 4), 2)
+    s.set((7, 1, 4), "create:shaft", axis="x")
+    s.set((8, 1, 4), "create:creative_motor", facing="west")
+    for pos in ((4, 1, 4), (4, 2, 4), (4, 1, 5)):
+        s.set(pos, "create:andesite_casing")
+    return s
+
+
+def boom_clutch():
+    """
+    The same drive and boom, already 2 blocks out (tip at x 3), a lever on top of the rearmost block
+    at x 6, y 2 (off), and an Encased Fan facing west right in front of the tip at x 2.
+    """
+    s = Structure(9, 4, 9)
+    ground(s, 9, 9)
+    boom_row(s, "double", (5, 1, 4), 2, offset=2.0)
+    s.set((6, 2, 4), "minecraft:lever", face="floor", facing="west", powered="false")
+    s.set((7, 1, 4), "create:shaft", axis="x")
+    s.set((8, 1, 4), "create:creative_motor", facing="west")
+    s.set((2, 1, 4), "create:encased_fan", facing="west")
+    return s
+
+
+def boom_sizes():
+    """
+    A Double boom 3 long at x 6..8, z 1; a Triple boom 2 long at x 7..8, z 3; a 2 x 2 Triple boom
+    2 long at x 7..8, y 1..2, z 5..6 (anchor x 7, y 1, z 6; shaft in corner 0). All facing west.
+    """
+    s = Structure(9, 4, 9)
+    ground(s, 9, 9)
+    boom_row(s, "double", (6, 1, 1), 3)
+    boom_row(s, "triple", (7, 1, 3), 2)
+    boom_square(s, "triple", (7, 1, 6), 2)
+    return s
+
+
+def hook_lifting():
+    """
+    The hooks' rope scene (add-auto-hook): a beam of andesite casings overhead (y 7, x 3..5, z 4;
+    no pillar) with a Rope Connector hanging under its end at x 5, y 6, z 4; the hook at
+    x 5, y 4, z 4 with its mouth to the east and a Redstone Link (receiver) on its north side; a
+    Polished Iron Plating at x 5, y 1, z 4 with a Lifting Eye on top, its ring across the hook's
+    mouth; a Redstone Link (transmitter) and a lever on the ground at x 2 and 3, y 1, z 6.
+    """
+    s = Structure(9, 8, 9)
+    ground(s, 9, 9)
+    # Only a beam overhead (owner, 28 November 2026: the pillar hid what matters).
+    s.fill(3, 7, 4, 5, 7, 4, "create:andesite_casing")
+    s.set((5, 6, 4), "simulated:rope_connector", facing="down", axis_along_first="false")
+    s.set((5, 4, 4), f"{MOD}:auto_hook", facing="east", latched="false")
+    s.set((5, 4, 3), "create:redstone_link", facing="north", powered="false", receiver="true")
+    s.set((5, 1, 4), f"{MOD}:polished_iron_plating")
+    s.set((5, 2, 4), f"{MOD}:lifting_eye", face="floor", facing="east")
+    s.set((2, 1, 6), "create:redstone_link", facing="up", powered="false", receiver="false")
+    s.set((3, 1, 6), "minecraft:lever", face="floor", facing="north", powered="false")
+    return s
+
+
+def frequency(item):
+    """One frequency item as Create's link part saves it (FrequencyFirst / FrequencyLast)."""
+    return {"id": f"minecraft:{item}", "count": Int(1)}
+
+
+def channel_nbt():
+    """The scenes' channel: a gold ingot on the first (red) pad, an iron ingot on the second (blue)."""
+    return {"FrequencyFirst": frequency("gold_ingot"), "FrequencyLast": frequency("iron_ingot")}
+
+
+def hook_hooks():
+    """
+    Both hooks, then one on a Gantry (owner, 28 November 2026): a Release Hook and a Crane Hook at
+    x 3 and 5, y 2, z 4, shown and hidden again; a Gantry Shaft along x at y 6, z 4 (x 1..7) with a
+    carriage at x 2, y 5 and a Release Hook under it at x 2, y 4 facing east; a load at x 6: an
+    andesite casing at y 1, Polished Iron Plating at y 2, a Lifting Eye on top at y 3; a Redstone
+    Block at x 6, y 4, z 3 (shown beside the hook once the gantry has brought it over the load).
+    """
+    s = Structure(9, 7, 9)
+    ground(s, 9, 9)
+    s.set((3, 2, 4), f"{MOD}:auto_hook", facing="east", latched="false")
+    s.set((5, 2, 4), f"{MOD}:crane_hook", facing="east", latched="false")
+    for x in range(1, 8):
+        part = "start" if x == 7 else ("end" if x == 1 else "middle")
+        s.set((x, 6, 4), "create:gantry_shaft", facing="west", part=part, powered="false")
+    s.set((2, 5, 4), "create:gantry_carriage", facing="down", axis_along_first="false")
+    s.set((2, 4, 4), f"{MOD}:auto_hook", facing="east", latched="false")
+    s.set((6, 1, 4), "create:andesite_casing")
+    s.set((6, 2, 4), f"{MOD}:polished_iron_plating")
+    s.set((6, 3, 4), f"{MOD}:lifting_eye", face="floor", facing="east")
+    s.set((6, 4, 3), "minecraft:redstone_block")
+    return s
+
+
+def hook_channel():
+    """
+    A hook's channel (owner, 28 November 2026): a Release Hook facing east at x 4, y 2, z 4 under an
+    andesite casing at y 3, so its channel recess faces north (toward Ponder's camera); a Redstone Link (transmitter) and a
+    lever on the ground at x 2 and 3, y 1, z 6 (the scene sets the channels).
+    """
+    s = Structure(9, 4, 9)
+    ground(s, 9, 9)
+    s.set((4, 3, 4), "create:andesite_casing")
+    s.set((4, 2, 4), f"{MOD}:auto_hook", facing="east", latched="false")
+    s.set((2, 1, 6), "create:redstone_link", facing="up", powered="false", receiver="false")
+    s.set((3, 1, 6), "minecraft:lever", face="floor", facing="north", powered="false")
+    return s
+
+
+def cylinder_linking():
+    """
+    The Hydraulic Cylinder (owner, 28 November 2026): two Cylinder Mounts on the ground at x 2 and 6,
+    y 1, z 4, pins up (the scene links them), and a lever beside the first at x 2, y 1, z 5.
+    """
+    s = Structure(9, 3, 9)
+    ground(s, 9, 9)
+    # Pins turned across the cylinder (owner, 28 November 2026: the hinge did not line up with the swing).
+    s.set((2, 1, 4), f"{MOD}:cylinder_mount", facing="up", turned="true")
+    s.set((6, 1, 4), f"{MOD}:cylinder_mount", facing="up", turned="true")
+    s.set((2, 1, 5), "minecraft:lever", face="floor", facing="north", powered="false")
+    return s
+
+
+def console_controls():
+    """
+    The Operator Console (owner, 28 November 2026): the console at x 4, y 1, z 4 facing south; a
+    Redstone Link (receiver) at x 6, y 1, z 2 with a Redstone Lamp beside it at x 7.
+    """
+    s = Structure(9, 3, 9)
+    ground(s, 9, 9)
+    s.set((4, 1, 4), f"{MOD}:operator_console", facing="south")
+    s.set((6, 1, 2), "create:redstone_link", facing="up", powered="false", receiver="true")
+    s.set((7, 1, 2), "minecraft:redstone_lamp", lit="false")
+    return s
+
+
 SCENES = {
     "excavator_bucket/sizes": bucket_sizes,
     "excavator_bucket/digging": bucket_digging,
@@ -474,6 +674,14 @@ SCENES = {
     "dump_body/simulated": dump_body_simulated,
     "excavator_bucket/simulated": bucket_simulated,
     "bulldozer_blade/simulated": blade_simulated,
+    "telescopic_boom/extending": boom_extending,
+    "telescopic_boom/clutch": boom_clutch,
+    "telescopic_boom/sizes": boom_sizes,
+    "auto_hook/lifting": hook_lifting,
+    "auto_hook/hooks": hook_hooks,
+    "auto_hook/channel": hook_channel,
+    "hydraulic_cylinder/linking": cylinder_linking,
+    "operator_console/controls": console_controls,
 }
 
 if __name__ == "__main__":

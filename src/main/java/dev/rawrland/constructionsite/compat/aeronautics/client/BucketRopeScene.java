@@ -1,8 +1,8 @@
 package dev.rawrland.constructionsite.compat.aeronautics.client;
 
+import dev.rawrland.constructionsite.content.bucket.ExcavatorBucketBlockEntity;
 import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 import dev.rawrland.constructionsite.content.bucket.BucketTeeth;
-import dev.rawrland.constructionsite.compat.aeronautics.AeroBucketBlockEntity;
 import dev.simulated_team.simulated.content.blocks.rope.rope_connector.RopeConnectorBlockEntity;
 import dev.simulated_team.simulated.index.SimItems;
 import dev.simulated_team.simulated.ponder.elements.rope.RopeStrandElement;
@@ -88,7 +88,7 @@ public final class BucketRopeScene {
         // The rope appears, a little slack, and both ends show as tied.
         RopeStrandElement rope = new RopeStrandElement(ring, connectorEnd, 3, 0.6, 1);
         scene.addInstruction(new CreateRopeStrandInstruction(rope));
-        scene.world().modifyBlockEntity(middleBlock, AeroBucketBlockEntity.class, be -> {
+        scene.world().modifyBlockEntity(middleBlock, ExcavatorBucketBlockEntity.class, be -> {
             if (be.getBehavior() != null) {
                 be.getBehavior().renderAttached = true;
             }

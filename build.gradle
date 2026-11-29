@@ -34,6 +34,8 @@ repositories {
     maven { name = 'Registrate'; url = 'https://mvn.devos.one/snapshots' }
     // Sable, Simulated, Aeronautics, Offroad
     maven { name = 'RyanHCode'; url = 'https://maven.ryanhcode.dev/releases' }
+    // JEI, only in the game started from here (recipe check)
+    maven { name = 'BlameJared'; url = 'https://maven.blamejared.com' }
 }
 
 base {
@@ -145,17 +147,15 @@ dependencies {
     }
 
     // --- Create Aeronautics: Sable (physics), Simulated (core), Aeronautics, Offroad ---
-    // Optional for players (see neoforge.mods.toml). They are always needed to compile the
-    // compat/aeronautics package, but only put into the game started from here when
-    // with_aeronautics is true (gradle.properties). Test without them:
-    //     gradlew runClient -Pwith_aeronautics=false
+    // Required for players since 0.2 (Sable, Simulated, Aeronautics; Offroad stays optional,
+    // see neoforge.mods.toml). compileOnly so the jar does not publish them as its own
+    // dependencies; always put into the game started from here.
     def aeronautics = [
         "dev.ryanhcode.sable:sable-neoforge-${minecraft_version}:${sable_version}",
         "dev.simulated_team.simulated:simulated-neoforge-${minecraft_version}:${aeronautics_version}",
         "dev.eriksonn.aeronautics:aeronautics-neoforge-${minecraft_version}:${aeronautics_version}",
         "dev.ryanhcode.offroad:offroad-neoforge-${minecraft_version}:${aeronautics_version}",
     ]
-    def withAeronautics = (project.findProperty("with_aeronautics") ?: "true").toString().toBoolean()
     aeronautics.each { coordinates ->
         def sable = coordinates.startsWith("dev.ryanhcode.sable:")
         compileOnly(coordinates) {
@@ -166,24 +166,19 @@ dependencies {
                 transitive = false
             }
         }
-        if (withAeronautics) {
-            localRuntime(coordinates) {
-                if (sable) {
-                    exclude group: 'foundry.veil'
-                    exclude group: 'com.tterrag.registrate'
-                } else {
-                    transitive = false
-                }
+        localRuntime(coordinates) {
+            if (sable) {
+                exclude group: 'foundry.veil'
+                exclude group: 'com.tterrag.registrate'
+            } else {
+                transitive = false
             }
         }
     }
 
-    // Example optional mod dependency with JEI
-    // The JEI API is declared for compile time use, while the full JEI artifact is used at runtime
-    // compileOnly "mezz.jei:jei-${mc_version}-common-api:${jei_version}"
-    // compileOnly "mezz.jei:jei-${mc_version}-neoforge-api:${jei_version}"
-    // We add the full version to localRuntime, not runtimeOnly, so that we do not publish a dependency on it
-    // localRuntime "mezz.jei:jei-${mc_version}-neoforge:${jei_version}"
+    // JEI: only in the game started from here, to look at the recipes. localRuntime, so the
+    // finished mod does not depend on it.
+    localRuntime "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
 
     // Example mod dependency using a mod jar from ./libs with a flat dir repository
     // This maps to ./libs/coolmod-${mc_version}-${coolmod_version}.jar

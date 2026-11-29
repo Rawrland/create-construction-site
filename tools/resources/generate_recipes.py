@@ -81,6 +81,28 @@ def main(root):
                {"L": item("minecraft:lever"), "R": item("create:redstone_link"),
                 "C": item("create:linked_controller"), "T": item("create:controls")}, rl("operator_console"))
 
+    # --- telescopic boom (22 November 2026): Brass Plating in the middle, like the tools ----------
+    # Double: a Mechanical Piston (it extends) over the plating, a Shaft (it passes rotation) under
+    # it; two at once, as a boom takes many blocks. Triple: a Double boom of any colour (the item
+    # tag) with a Piston Extension Pole over the plating.
+    out.shaped("double_telescopic_boom", ["M", "P", "S"],
+               {"M": item("create:mechanical_piston"), "P": BRASS_PLATING, "S": item("create:shaft")},
+               rl("double_telescopic_boom"), 2)
+    out.shaped("triple_telescopic_boom", ["E", "P", "D"],
+               {"E": item("create:piston_extension_pole"), "P": BRASS_PLATING,
+                "D": tag(rl("double_telescopic_booms"))}, rl("triple_telescopic_boom"))
+
+    # --- crane hooks (add-auto-hook; changed by the owner, 29 November 2026) ---------------------
+    # Both: a Rope Connector on top (the rope is tied there), the Brass Plating in the middle (the
+    # hook block, like the tools) and a Redstone Link on its right (the channel). Crane Hook: three
+    # iron ingots under it. Release Hook (id auto_hook): two iron jaws with redstone between them
+    # (the bolt works by redstone). Lifting Eye: a ring of iron nuggets on an iron sheet, four at once.
+    hook = {"C": item("simulated:rope_connector"), "P": BRASS_PLATING, "L": item("create:redstone_link"),
+            "I": IRON_INGOT}
+    out.shaped("crane_hook", [" C ", " PL", "III"], hook, rl("crane_hook"))
+    out.shaped("auto_hook", [" C ", " PL", "IRI"], {**hook, "R": item("minecraft:redstone")}, rl("auto_hook"))
+    out.shaped("lifting_eye", ["NNN", "N N", " S "], {"N": IRON_NUGGET, "S": IRON_SHEET}, rl("lifting_eye"), 4)
+
     # --- site barriers: wool for the plastic, iron bars for metal stands ---------------------
     orange, white, red, gray = (item(f"minecraft:{c}_wool") for c in ("orange", "white", "red", "gray"))
     out.shaped("traffic_cone", [" O ", " W ", "OOO"], {"O": orange, "W": white}, rl("traffic_cone"))

@@ -14,11 +14,18 @@ import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import dev.ryanhcode.sable.api.block.BlockEntitySubLevelActor;
+import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
+import dev.ryanhcode.sable.api.physics.mass.MassData;
+import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import org.joml.Vector3d;
+import dev.rawrland.constructionsite.compat.aeronautics.SableMass;
 
 /**
  * One end of a hydraulic cylinder.
@@ -32,7 +39,7 @@ import net.minecraft.world.phys.Vec3;
  * toward the length redstone asks for, each end its own body, with a limited force
  * (add-cylinder-push). The barrel end draws the whole cylinder.
  */
-public class CylinderMountBlockEntity extends BlockEntity {
+public class CylinderMountBlockEntity extends BlockEntity implements BlockEntitySubLevelActor {
 
     /** The shortest cylinder: shorter than this, the two mounts would overlap. */
     public static final double MIN_LENGTH = 1.5;
@@ -101,6 +108,9 @@ public class CylinderMountBlockEntity extends BlockEntity {
     private boolean barrelEnd;
     /** Tube length = barrel length = rod length. */
     private float tubeLength;
+    /** The paint of the cylinder's brass collars, as its item had it (null: bare brass). Kept on both ends. */
+    @Nullable
+    private DyeColor paint;
     private boolean driven;
     private float speed = DEFAULT_SPEED;
     /** True: 15 pulls the cylinder in, 0 pushes it out. */
@@ -193,12 +203,19 @@ public class CylinderMountBlockEntity extends BlockEntity {
         return CylinderLinks.partner(this);
     }
 
-    /** Ties this end to a cylinder. Server side. */
-    void link(UUID id, boolean barrel, float tube) {
+    /** The paint of the linked cylinder's collars; null for bare brass. */
+    @Nullable
+    public DyeColor paint() {
+        return paint;
+    }
+
+    /** Ties this end to a cylinder, in the paint of the item it came from. Server side. */
+    void link(UUID id, boolean barrel, float tube, @Nullable DyeColor cylinderPaint) {
         CylinderLinks.unregister(this);
         linkId = id;
         barrelEnd = barrel;
         tubeLength = tube;
+        paint = cylinderPaint;
         driven = false;
         speed = DEFAULT_SPEED;
         inverted = false;
@@ -212,6 +229,7 @@ public class CylinderMountBlockEntity extends BlockEntity {
         linkId = null;
         barrelEnd = false;
         driven = false;
+        paint = null;
         changed();
     }
 
@@ -283,7 +301,7 @@ public class CylinderMountBlockEntity extends BlockEntity {
      * The change of speed this end gives its own body in one physics step, or null for none,
      * as a world-space velocity in blocks per second for Sable's
      * {@code RigidBodyHandle.addLinearAndAngularVelocity}. Called from Sable's physics tick
-     * (see AeroCylinderMountBlockEntity).
+     * (see {@link #sable$physicsTick}).
      *
      * Rule (owner, 29 October 2026: "move towards the desired length, not just jump"): the
      * cylinder wants to move toward its target length at its speed setting, slowing down
@@ -292,7 +310,7 @@ public class CylinderMountBlockEntity extends BlockEntity {
      * maximum acceleration (config), except at the end stops. Past either end of its reach it
      * moves back into it.
      *
-     * Returns what is wanted; AeroCylinderMountBlockEntity turns it into an impulse at the pin
+     * Returns what is wanted; {@link #sable$physicsTick} turns it into an impulse at the pin
      * from both bodies' real masses, so a light and a heavy part behave the same.
      */
     @Nullable
@@ -355,7 +373,7 @@ public class CylinderMountBlockEntity extends BlockEntity {
         // Hard end stops (owner, 30 October 2026: "a real HARD limit for max and min"). At or past
         // either end of the reach, any movement further out is cancelled completely in this step,
         // not limited by the acceleration, and past the end it is pulled straight back. With the
-        // bodies' real masses (AeroCylinderMountBlockEntity) the impulse for that is computed
+        // bodies' real masses (sable$physicsTick) the impulse for that is computed
         // exactly; only what the hinges and the ground take away is left over.
         // Fastest allowed speed outward and inward: near an end only as fast as reaches it in
         // STOP_LOOKAHEAD, past it backward.
@@ -406,9 +424,8 @@ public class CylinderMountBlockEntity extends BlockEntity {
 
     /**
      * How easily this end's body gives way at the pin along the cylinder: 1 / effective mass,
-     * written by each physics step (see AeroCylinderMountBlockEntity), read by the other end.
-     * Negative: not known yet. Not saved. Public because the Aeronautics subclass, in another
-     * package, reads it on the other end (protected would not allow that).
+     * written by each physics step (see {@link #sable$physicsTick}), read by the other end.
+     * Negative: not known yet. Not saved.
      */
     public volatile double giveAtPin = -1.0;
 
@@ -468,6 +485,9 @@ public class CylinderMountBlockEntity extends BlockEntity {
             tag.putFloat("Speed", speed);
             tag.putBoolean("Inverted", inverted);
             tag.putInt("Signal", signal);
+            if (paint != null) {
+                tag.putString("Paint", paint.getSerializedName());
+            }
         }
     }
 
@@ -487,6 +507,7 @@ public class CylinderMountBlockEntity extends BlockEntity {
         speed = tag.contains("Speed") ? tag.getFloat("Speed") : DEFAULT_SPEED;
         inverted = tag.getBoolean("Inverted");
         signal = tag.getInt("Signal");
+        paint = tag.contains("Paint") ? DyeColor.byName(tag.getString("Paint"), null) : null;
         // Moved by a contraption assembly, or updated from the server: known again at once.
         if (level != null) {
             CylinderLinks.register(this);
@@ -501,5 +522,79 @@ public class CylinderMountBlockEntity extends BlockEntity {
     @Override
     public Packet<ClientGamePacketListener> getUpdatePacket() {
         return ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    // ------------------------------------------------------------------ Create Aeronautics
+
+    /**
+     * Sable calls this every game tick while the mount sits on a Create Aeronautics vehicle; the
+     * pushing itself happens in the physics steps ({@link #sable$physicsTick}).
+     */
+    @Override
+    public void sable$tick(ServerSubLevel subLevel) {
+        // Nothing per game tick; the work happens in the physics steps.
+    }
+
+    /**
+     * RigidBodyHandle (owner looked it up in Sable 2.0.5): {@code applyImpulseAtPoint(position,
+     * force)} takes the point in plot coordinates and the impulse in the body's own directions.
+     * MassData.getInverseNormalMass takes the same two (point in plot, direction local).
+     */
+    @Override
+    public void sable$physicsTick(ServerSubLevel subLevel, RigidBodyHandle handle, double timeStep) {
+        Push push = push(timeStep);
+        if (push == null) {
+            giveAtPin = -1.0;
+            return;
+        }
+        // A body lying still may be asleep; a zero impulse with wakeUp = true wakes it first.
+        handle.applyLinearAndAngularImpulse(new Vector3d(), new Vector3d(), true);
+
+        MassData mass = SableMass.of(subLevel);
+        SubLevelAccess own = SableCompanion.INSTANCE.getContaining(this);
+        if (mass == null || own == null || mass.getCenterOfMass() == null || mass.getInverseMass() <= 0) {
+            giveAtPin = -1.0;
+            pushBySpeed(handle, push);
+            return;
+        }
+
+        // The pin, and the cylinder's direction in this body's own frame (plot): two points
+        // taken back through the pose, so no assumption about how it turns directions.
+        Vec3 pin = Vec3.atCenterOf(getBlockPos());
+        Vec3 worldPin = own.logicalPose().transformPosition(pin);
+        Vec3 localDir = own.logicalPose().transformPositionInverse(worldPin.add(push.dir())).subtract(pin);
+        if (localDir.lengthSqr() < 1.0E-8) {
+            return;
+        }
+        localDir = localDir.normalize();
+        Vector3d plotPin = new Vector3d(pin.x, pin.y, pin.z);
+        Vector3d dirLocal = new Vector3d(localDir.x, localDir.y, localDir.z);
+
+        double give = mass.getInverseNormalMass(plotPin, dirLocal);
+        giveAtPin = give;
+        double otherGive;
+        if (SableCompanion.INSTANCE.getContaining(push.other()) == null) {
+            otherGive = 0.0;                  // on the ground: does not give way
+        } else if (push.other().giveAtPin >= 0) {
+            otherGive = push.other().giveAtPin;
+        } else {
+            otherGive = give;                 // not known yet (first step): assume alike
+        }
+        double total = give + otherGive;
+        if (total <= 1.0E-12) {
+            return;
+        }
+        double impulse = push.change() / total;
+        double sign = isBarrelEnd() ? -1.0 : 1.0;
+        handle.applyImpulseAtPoint(plotPin, new Vector3d(dirLocal).mul(impulse * sign));
+    }
+
+    /** Without mass data: the old way, changing the body's speed directly. */
+    private void pushBySpeed(RigidBodyHandle handle, Push push) {
+        Move move = speedMove(push);
+        Vec3 linear = move.linear();
+        Vec3 angular = move.angular();
+        handle.addLinearAndAngularVelocity(new Vector3d(linear.x, linear.y, linear.z),
+            new Vector3d(angular.x, angular.y, angular.z));
     }
 }

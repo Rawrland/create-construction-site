@@ -35,6 +35,7 @@ public class CreateConstructionSite {
         ModBlocks.register(modEventBus);
         ModItems.register(modEventBus);
         ModBlockEntities.register(modEventBus);
+        dev.rawrland.constructionsite.registry.ModContraptionTypes.register(modEventBus);
         dev.rawrland.constructionsite.registry.ModMenus.register(modEventBus);
         ModEntities.register(modEventBus);
         ModCreativeTabs.register(modEventBus);
@@ -55,6 +56,10 @@ public class CreateConstructionSite {
             // Every paint version of every tool.
             for (Block block : ModBlocks.EXCAVATOR_BUCKETS.blocks()) MovementBehaviour.REGISTRY.register(block, tools);
             for (Block block : ModBlocks.BULLDOZER_BLADES.blocks()) MovementBehaviour.REGISTRY.register(block, tools);
+            // Both hooks on Create's own moving contraptions, e.g. hanging from a gantry.
+            MovementBehaviour hooks = new dev.rawrland.constructionsite.content.hook.HookMovementBehaviour();
+            for (Block block : ModBlocks.AUTO_HOOKS.blocks()) MovementBehaviour.REGISTRY.register(block, hooks);
+            for (Block block : ModBlocks.CRANE_HOOKS.blocks()) MovementBehaviour.REGISTRY.register(block, hooks);
             DumpBodyMovingInteraction wrench = new DumpBodyMovingInteraction();
             for (Block block : ModBlocks.DUMP_BODIES.blocks()) {
                 MovementBehaviour.REGISTRY.register(block, tools);

@@ -12,6 +12,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
@@ -29,8 +30,18 @@ public class HydraulicCylinderItem extends Item {
 
     private static final String FIRST_END = "FirstCylinderEnd";
 
-    public HydraulicCylinderItem(Properties properties) {
+    /** The paint of its brass collars (owner, 22 November 2026); null for bare brass. */
+    @Nullable
+    private final DyeColor paint;
+
+    public HydraulicCylinderItem(@Nullable DyeColor paint, Properties properties) {
         super(properties);
+        this.paint = paint;
+    }
+
+    @Nullable
+    public DyeColor paint() {
+        return paint;
     }
 
     @Override
@@ -80,8 +91,8 @@ public class HydraulicCylinderItem extends Item {
 
         UUID link = UUID.randomUUID();
         float tube = CylinderMountBlockEntity.defaultTube(length);
-        barrel.link(link, true, tube);
-        clicked.link(link, false, tube);
+        barrel.link(link, true, tube, paint);
+        clicked.link(link, false, tube, paint);
         setFirstEnd(stack, null);
         if (player == null || !player.getAbilities().instabuild) {
             stack.shrink(1);

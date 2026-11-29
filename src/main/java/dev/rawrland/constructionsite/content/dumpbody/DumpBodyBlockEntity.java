@@ -39,6 +39,10 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import dev.ryanhcode.sable.Sable;
+import dev.ryanhcode.sable.api.block.BlockEntitySubLevelActor;
+import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import dev.rawrland.constructionsite.compat.aeronautics.SableToolHost;
 
 /**
  * One cell of a dump body: holds at most one block of the load. The anchor cell
@@ -53,19 +57,15 @@ import java.util.Map;
  * <ul>
  *     <li>in the normal world, from {@link #tick} (catching only: a dump body
  *     standing on the ground is never tilted);</li>
- *     <li>on Create Aeronautics' simulated contraptions, from
- *     {@code compat.aeronautics.AeroDumpBodyBlockEntity} through
- *     {@link #tickOnSimulatedContraption};</li>
+ *     <li>on Create Aeronautics' simulated contraptions, from Sable's
+ *     {@link #sable$tick} through {@link #tickOnSimulatedContraption};</li>
  *     <li>on Create's own contraptions (bearings, pistons, gantries, minecarts,
  *     trains), on a stand-in copy (see {@link ContraptionToolShadow}).</li>
  * </ul>
  * All positions go through the {@link ToolHost}, so the same code runs on each.
  * A dump body never stops the machine it is on.
- *
- * This class works without Create Aeronautics and must never name a Create
- * Aeronautics, Simulated or Sable class.
  */
-public class DumpBodyBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation, ContraptionTool {
+public class DumpBodyBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation, ContraptionTool, BlockEntitySubLevelActor {
 
     /** While emptying, each lane lets one block go once every this many ticks. Set by the spec. */
     private static final int RELEASE_INTERVAL_TICKS = 2;
@@ -426,7 +426,7 @@ public class DumpBodyBlockEntity extends SmartBlockEntity implements IHaveGoggle
 
     /**
      * One tick on a Create Aeronautics simulated contraption, called by
-     * AeroDumpBodyBlockEntity with the host that knows where the contraption is.
+     * {@link #sable$tick} with the host that knows where the contraption is.
      */
     protected void tickOnSimulatedContraption(ServerLevel serverLevel, ToolHost simulatedHost) {
         // Whether assembling runs the normal "block placed" logic is not known,
@@ -973,6 +973,16 @@ public class DumpBodyBlockEntity extends SmartBlockEntity implements IHaveGoggle
         // Not saved: only ever in the data a Create contraption puts the block down with.
         if (tag.getBoolean(ContraptionTool.TAG_REGROUP_AFTER_MOVE)) {
             regroupAfterMove = true;
+        }
+    }
+
+    // ------------------------------------------------------------------ Create Aeronautics
+
+    /** Sable calls this once per server tick while the dump body is part of a Create Aeronautics vehicle. */
+    @Override
+    public void sable$tick(ServerSubLevel subLevel) {
+        if (level instanceof ServerLevel serverLevel && Sable.HELPER.getContaining(this) == subLevel) {
+            tickOnSimulatedContraption(serverLevel, new SableToolHost(serverLevel));
         }
     }
 }

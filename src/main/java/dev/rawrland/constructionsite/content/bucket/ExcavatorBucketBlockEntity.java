@@ -44,6 +44,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import dev.ryanhcode.sable.Sable;
+import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import dev.simulated_team.simulated.content.blocks.rope.RopeStrandHolderBehavior;
+import dev.simulated_team.simulated.content.blocks.rope.RopeStrandHolderBlockEntity;
+import dev.rawrland.constructionsite.compat.aeronautics.SableToolHost;
 
 /**
  * Holds the content of one bucket block, does the digging, catches falling
@@ -56,8 +61,8 @@ import java.util.TreeMap;
  * block is on a contraption. That is why a bucket standing in the normal world
  * never digs and never empties. Two kinds of contraption call it:
  * <ul>
- *     <li>Create Aeronautics' simulated contraptions: Sable calls the tick of
- *     {@code AeroBucketBlockEntity}, which calls {@link #tickOnSimulatedContraption}.</li>
+ *     <li>Create Aeronautics' simulated contraptions: Sable calls
+ *     {@link #sable$tick}, which calls {@link #tickOnSimulatedContraption}.</li>
  *     <li>Create's own contraptions (bearings, pistons, minecarts, trains): there the
  *     block has no block entity of its own while it moves. A stand-in copy made
  *     from its saved data does the work (see {@link ContraptionToolShadow}).</li>
@@ -67,16 +72,10 @@ import java.util.TreeMap;
  *
  * It builds on Create's SmartBlockEntity. That base class takes care of saving
  * and of sending changes to the players' games, and lets ready-made parts
- * ("behaviours") be plugged into the block entity.
- *
- * This class works without Create Aeronautics. When Create Aeronautics is
- * installed, the mod uses its subclass {@code compat.aeronautics.AeroBucketBlockEntity}
- * instead, which adds the rope end and the tick on simulated contraptions.
- * This class must never name a Create Aeronautics, Simulated or Sable class:
- * it could then not even be loaded without them.
+ * ("behaviours") be plugged into the block entity: here Create Aeronautics' rope end.
  */
 public class ExcavatorBucketBlockEntity extends SmartBlockEntity
-    implements IHaveGoggleInformation, ContraptionTool {
+    implements IHaveGoggleInformation, ContraptionTool, RopeStrandHolderBlockEntity {
 
     /**
      * Distance from the block centre to the dig point, along the open side.
@@ -211,11 +210,6 @@ public class ExcavatorBucketBlockEntity extends SmartBlockEntity
 
     public ExcavatorBucketBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.EXCAVATOR_BUCKET.get(), pos, state);
-    }
-
-    /** The plug-in parts of this block entity. None here; with Create Aeronautics the subclass adds the rope end. */
-    @Override
-    public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
     }
 
     /**
@@ -410,14 +404,8 @@ public class ExcavatorBucketBlockEntity extends SmartBlockEntity
     // A bucket takes one rope per block of its width. Each is tied to a ring on the
     // middle tooth of its column, at the column's "hook block": the block in the
     // front layer and bottom row, which carries that column's teeth.
-    // Create Aeronautics' own rope item, physics and drawing are used. Ropes only
-    // exist with Create Aeronautics installed; the rope end itself lives in the
-    // subclass AeroBucketBlockEntity. The column logic stays here.
-
-    /** True if a rope is tied to this very block. Never without Create Aeronautics. */
-    public boolean hasRope() {
-        return false;
-    }
+    // Create Aeronautics' own rope item, physics and drawing are used; every bucket
+    // block has a rope end (see the end of this class), only hook blocks use theirs.
 
     /** The hook block of one column of this bucket (0 = leftmost), or null if it cannot be found. */
     @Nullable
@@ -470,8 +458,7 @@ public class ExcavatorBucketBlockEntity extends SmartBlockEntity
     /**
      * Where a rope tied to this block ends: at the ring on this block's middle
      * tooth. In the block's own position, not yet
-     * converted to the world; Create Aeronautics does that. Used by the rope end
-     * of AeroBucketBlockEntity.
+     * converted to the world; Create Aeronautics does that. Asked by the rope end.
      */
     public Vec3 getAttachmentPoint(BlockPos pos, BlockState state) {
         int height = getGroupHeight();
@@ -530,7 +517,7 @@ public class ExcavatorBucketBlockEntity extends SmartBlockEntity
 
     /**
      * One tick on a Create Aeronautics simulated contraption, called by
-     * AeroBucketBlockEntity with the host that knows where the contraption is.
+     * {@link #sable$tick} with the host that knows where the contraption is.
      */
     protected void tickOnSimulatedContraption(ServerLevel serverLevel, ToolHost simulatedHost) {
         // It is not known whether assembling a contraption runs the normal
@@ -975,6 +962,39 @@ public class ExcavatorBucketBlockEntity extends SmartBlockEntity
         // Not saved: only ever in the data a Create contraption puts the block down with.
         if (tag.getBoolean(ContraptionTool.TAG_REGROUP_AFTER_MOVE)) {
             regroupAfterMove = true;
+        }
+    }
+
+    // ------------------------------------------------------------------ Create Aeronautics
+
+    /**
+     * The rope end of this block. Set in addBehaviours, which runs before the
+     * fields get their starting values, so it must not have one here.
+     */
+    private RopeStrandHolderBehavior ropeHolder;
+
+    /** The plug-in parts of this block entity: the rope end. Called while the block entity is being created. */
+    @Override
+    public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
+        ropeHolder = new RopeStrandHolderBehavior(this);
+        behaviours.add(ropeHolder);
+    }
+
+    @Override
+    public RopeStrandHolderBehavior getBehavior() {
+        return ropeHolder;
+    }
+
+    /** True if a rope is tied to this very block. */
+    public boolean hasRope() {
+        return ropeHolder != null && ropeHolder.isAttached();
+    }
+
+    /** Sable calls this once per server tick while the bucket is part of a Create Aeronautics vehicle. */
+    @Override
+    public void sable$tick(ServerSubLevel subLevel) {
+        if (level instanceof ServerLevel serverLevel && Sable.HELPER.getContaining(this) == subLevel) {
+            tickOnSimulatedContraption(serverLevel, new SableToolHost(serverLevel));
         }
     }
 }

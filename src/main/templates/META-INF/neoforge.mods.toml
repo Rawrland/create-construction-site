@@ -46,14 +46,14 @@ authors="Rawrland"
 
 # The description text for the mod (multi line!) (#mandatory)
 description='''
-Construction work for Create. Build your own excavator, bulldozer or dump truck, and the tools from this mod make it dig, push, carry and tip real blocks. Hydraulic cylinders move booms and arms, the Operator Console steers a whole machine from one desk, and traffic cones, barriers and site fences close off the site.
+Construction work for Create and Create Aeronautics. Build your own excavator, bulldozer, dump truck or crane, and the tools from this mod make it dig, push, carry, tip and lift real blocks. Telescopic booms extend crane arms, the Release Hook and the Crane Hook pick up loads by redstone, hydraulic cylinders move booms and arms, the Operator Console steers a whole machine from one desk, and traffic cones, barriers and site fences close off the site.
 
-Create Aeronautics is optional: with it, tools and cylinders work on physics vehicles.
+Requires Create and Create Aeronautics.
 '''
 
-# The [[mixins]] block allows you to declare your mixin config to FML so that it gets loaded.
-#[[mixins]]
-#config="${mod_id}.mixins.json"
+# The mod's mixins (only one: pondering a painted block opens the bare one's Ponder).
+[[mixins]]
+config="${mod_id}.mixins.json"
 
 # The [[accessTransformers]] block allows you to declare where your AT file is.
 # If this block is omitted, a fallback attempt will be made to load an AT from META-INF/accesstransformer.cfg
@@ -96,26 +96,26 @@ Create Aeronautics is optional: with it, tools and cylinders work on physics veh
     ordering="AFTER"
     side="BOTH"
 
-# Sable (optional: only with Create Aeronautics; the version range still applies when installed)
+# Sable: the physics behind Create Aeronautics (required since 0.2)
 [[dependencies.${mod_id}]]
     modId="sable"
-    type="optional"
+    type="required"
     versionRange="[2.0.0,3.0.0)"
     ordering="AFTER"
     side="BOTH"
 
-# Simulated: the part of Create Aeronautics that has the ropes (optional)
+# Simulated: the part of Create Aeronautics that has the ropes (required since 0.2)
 [[dependencies.${mod_id}]]
     modId="simulated"
-    type="optional"
+    type="required"
     versionRange="[1.3.0,)"
     ordering="AFTER"
     side="BOTH"
 
-# Create Aeronautics (optional)
+# Create Aeronautics (required since 0.2)
 [[dependencies.${mod_id}]]
     modId="aeronautics"
-    type="optional"
+    type="required"
     versionRange="[1.3.0,)"
     ordering="AFTER"
     side="BOTH"

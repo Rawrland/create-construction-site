@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    " C ",
+    " PL",
+    "IRI"
+  ],
+  "key": {
+    "C": {
+      "item": "simulated:rope_connector"
+    },
+    "P": {
+      "item": "create_construction_site:brass_plating"
+    },
+    "L": {
+      "item": "create:redstone_link"
+    },
+    "I": {
+      "tag": "c:ingots/iron"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    }
+  },
+  "result": {
+    "count": 1,
+    "id": "create_construction_site:auto_hook"
+  }
+}

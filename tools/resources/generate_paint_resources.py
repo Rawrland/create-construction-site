@@ -129,7 +129,9 @@ def main(root):
                 lang[f"block.{MOD}.{block_id}"] = f"{name(dye)} {title}"
                 dye_recipes(out, f"{MOD}:{KIND_TAGS[tool]}", dye, rl(block_id), f"{MOD}:dyed_{tool}")
         pickaxe += all_ids
-        paint_tooltip(lang, tool)
+        # No Shift tooltip: the tools are explained in their Ponder scenes (owner, 22 November 2026).
+        for key in [k for k in lang if k.startswith(f"block.{MOD}.{tool}.tooltip")]:
+            del lang[key]
         tag(out, MOD, f"item/{KIND_TAGS[tool]}", all_ids)
         tag(out, MOD, f"item/painted_{KIND_TAGS[tool]}", all_ids[1:])
         splashing(out, f"washing_{tool}", f"{MOD}:painted_{KIND_TAGS[tool]}", rl(tool))

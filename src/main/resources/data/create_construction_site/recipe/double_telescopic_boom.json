@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "M",
+    "P",
+    "S"
+  ],
+  "key": {
+    "M": {
+      "item": "create:mechanical_piston"
+    },
+    "P": {
+      "item": "create_construction_site:brass_plating"
+    },
+    "S": {
+      "item": "create:shaft"
+    }
+  },
+  "result": {
+    "count": 2,
+    "id": "create_construction_site:double_telescopic_boom"
+  }
+}

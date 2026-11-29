@@ -29,6 +29,14 @@ import net.minecraft.world.phys.BlockHitResult;
 
 import java.util.List;
 import java.util.Map;
+import dev.rawrland.constructionsite.content.bucket.ExcavatorBucketBlockEntity;
+import dev.simulated_team.simulated.content.blocks.rope.RopeHolderBlock;
+import dev.simulated_team.simulated.content.items.rope.RopeItem.RopeItem;
+import dev.simulated_team.simulated.index.SimDataComponents;
+import dev.simulated_team.simulated.index.SimTags;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.ItemInteractionResult;
 
 /**
  * The excavator bucket block.
@@ -36,14 +44,11 @@ import java.util.Map;
  * joining several blocks into one bucket in {@link BucketGroup}.
  *
  * IBE is Create's helper for blocks with a block entity: it creates the block
- * entity and makes the game call it every tick.
- *
- * This class works without Create Aeronautics. When Create Aeronautics is
- * installed, the mod uses its subclass {@code compat.aeronautics.AeroBucketBlock}
- * instead, which adds tying and cutting ropes. This class must never name a
- * Create Aeronautics, Simulated or Sable class.
+ * entity and makes the game call it every tick. RopeHolderBlock is Create
+ * Aeronautics' helper for blocks a rope can be tied to: it keeps a rope tied when
+ * the block becomes part of a simulated contraption.
  */
-public class ExcavatorBucketBlock extends Block implements IBE<ExcavatorBucketBlockEntity>, IWrenchable {
+public class ExcavatorBucketBlock extends Block implements IBE<ExcavatorBucketBlockEntity>, IWrenchable, RopeHolderBlock<ExcavatorBucketBlockEntity> {
 
     public static final MapCodec<ExcavatorBucketBlock> CODEC = simpleCodec(ExcavatorBucketBlock::new);
 
@@ -256,5 +261,60 @@ public class ExcavatorBucketBlock extends Block implements IBE<ExcavatorBucketBl
             player.displayClientMessage(message, true);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    // ------------------------------------------------------------------ Create Aeronautics
+
+    /**
+     * Right-click with an item. Two items matter here:
+     * the Rope Coupling ties a rope to the bucket, and shears (anything that
+     * cuts Create Aeronautics' ropes) remove it again.
+     *
+     * A rope goes to the teeth of the clicked block's column. If that column
+     * already has a rope, the nearest free column is used. Shears look for a
+     * rope in the same order.
+     */
+    @Override
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+                                              Player player, InteractionHand hand, BlockHitResult hitResult) {
+        if (!(level.getBlockEntity(pos) instanceof ExcavatorBucketBlockEntity bucket)) {
+            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        }
+
+        if (stack.is(SimTags.Items.DESTROYS_ROPE)) {
+            ExcavatorBucketBlockEntity roped = bucket.findHookBlock(true);
+            if (roped == null) {
+                return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            }
+            if (level.isClientSide || !(player instanceof ServerPlayer serverPlayer)) {
+                return ItemInteractionResult.SUCCESS;
+            }
+            return RopeHolderBlock.shearRope(this, level, roped.getBlockPos(), serverPlayer);
+        }
+
+        if (stack.getItem() instanceof RopeItem) {
+            // A rope from a bucket to itself makes no sense: ignore the second click.
+            BlockPos firstEnd = stack.get(SimDataComponents.ROPE_FIRST_CONNECTION);
+            if (firstEnd != null && bucket.isPartOfBucket(firstEnd)) {
+                return ItemInteractionResult.CONSUME;
+            }
+            // One rope per block of width: if every column has one, no further rope is started.
+            ExcavatorBucketBlockEntity free = bucket.findHookBlock(false);
+            if (free == null) {
+                return ItemInteractionResult.CONSUME;
+            }
+            BlockPos hook = free.getBlockPos();
+            if (hook.equals(pos)) {
+                // The hook block itself was clicked: the item does its normal work on it.
+                return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            }
+            // Another block of the bucket was clicked: let the item act as if the hook block had been.
+            InteractionResult result = stack.useOn(new UseOnContext(player, hand, hitResult.withPosition(hook)));
+            return result.consumesAction()
+                ? ItemInteractionResult.sidedSuccess(level.isClientSide)
+                : ItemInteractionResult.CONSUME;
+        }
+
+        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
     }
 }

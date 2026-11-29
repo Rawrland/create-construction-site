@@ -1,0 +1,76 @@
+{
+  "variants": {
+    "facing=north,shaft=false,through=false": {
+      "model": "create_construction_site:block/gray_telescopic_boom"
+    },
+    "facing=north,shaft=false,through=true": {
+      "model": "create_construction_site:block/gray_telescopic_boom"
+    },
+    "facing=north,shaft=true,through=false": {
+      "model": "create_construction_site:block/gray_telescopic_boom"
+    },
+    "facing=north,shaft=true,through=true": {
+      "model": "create_construction_site:block/gray_telescopic_boom"
+    },
+    "facing=east,shaft=false,through=false": {
+      "model": "create_construction_site:block/gray_telescopic_boom"
+    },
+    "facing=east,shaft=false,through=true": {
+      "model": "create_construction_site:block/gray_telescopic_boom"
+    },
+    "facing=east,shaft=true,through=false": {
+      "model": "create_construction_site:block/gray_telescopic_boom"
+    },
+    "facing=east,shaft=true,through=true": {
+      "model": "create_construction_site:block/gray_telescopic_boom"
+    },
+    "facing=south,shaft=false,through=false": {
+      "model": "create_construction_site:block/gray_telescopic_boom"
+    },
+    "facing=south,shaft=false,through=true": {
+      "model": "create_construction_site:block/gray_telescopic_boom"
+    },
+    "facing=south,shaft=true,through=false": {
+      "model": "create_construction_site:block/gray_telescopic_boom"
+    },
+    "facing=south,shaft=true,through=true": {
+      "model": "create_construction_site:block/gray_telescopic_boom"
+    },
+    "facing=west,shaft=false,through=false": {
+      "model": "create_construction_site:block/gray_telescopic_boom"
+    },
+    "facing=west,shaft=false,through=true": {
+      "model": "create_construction_site:block/gray_telescopic_boom"
+    },
+    "facing=west,shaft=true,through=false": {
+      "model": "create_construction_site:block/gray_telescopic_boom"
+    },
+    "facing=west,shaft=true,through=true": {
+      "model": "create_construction_site:block/gray_telescopic_boom"
+    },
+    "facing=up,shaft=false,through=false": {
+      "model": "create_construction_site:block/gray_telescopic_boom"
+    },
+    "facing=up,shaft=false,through=true": {
+      "model": "create_construction_site:block/gray_telescopic_boom"
+    },
+    "facing=up,shaft=true,through=false": {
+      "model": "create_construction_site:block/gray_telescopic_boom"
+    },
+    "facing=up,shaft=true,through=true": {
+      "model": "create_construction_site:block/gray_telescopic_boom"
+    },
+    "facing=down,shaft=false,through=false": {
+      "model": "create_construction_site:block/gray_telescopic_boom"
+    },
+    "facing=down,shaft=false,through=true": {
+      "model": "create_construction_site:block/gray_telescopic_boom"
+    },
+    "facing=down,shaft=true,through=false": {
+      "model": "create_construction_site:block/gray_telescopic_boom"
+    },
+    "facing=down,shaft=true,through=true": {
+      "model": "create_construction_site:block/gray_telescopic_boom"
+    }
+  }
+}

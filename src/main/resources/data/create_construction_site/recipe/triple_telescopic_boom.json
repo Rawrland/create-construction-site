@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "E",
+    "P",
+    "D"
+  ],
+  "key": {
+    "E": {
+      "item": "create:piston_extension_pole"
+    },
+    "P": {
+      "item": "create_construction_site:brass_plating"
+    },
+    "D": {
+      "tag": "create_construction_site:double_telescopic_booms"
+    }
+  },
+  "result": {
+    "count": 1,
+    "id": "create_construction_site:triple_telescopic_boom"
+  }
+}

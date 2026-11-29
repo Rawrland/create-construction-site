@@ -3,6 +3,7 @@ package dev.rawrland.constructionsite.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import dev.rawrland.constructionsite.CreateConstructionSite;
 import dev.rawrland.constructionsite.content.console.ConsoleControl;
 import dev.rawrland.constructionsite.content.console.OperatorConsoleBlock;
 import dev.rawrland.constructionsite.content.console.OperatorConsoleBlockEntity;
@@ -18,8 +19,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.InventoryMenu;
 
 /**
- * Draws the Operator Console's controls on the desk of Create's Train Controls (the block
- * model reuses Create's desk). Left half: the cross of 4 buttons, the 4 bonus buttons in a row
+ * Draws the Operator Console's controls on its desk (the block model: a brass casing with a dark
+ * steel deck inside a raised brass rim, owner 22 November 2026; it used to reuse Create's Train
+ * Controls desk). Left half: the cross of 4 buttons, the 4 bonus buttons in a row
  * in front of it. Right half: 5 slim levers, each arm in its own colour (owner, 30 October
  * 2026, 18:42). Pressed buttons sink in; levers tilt forward as their signal rises.
  *
@@ -62,7 +64,9 @@ public class OperatorConsoleRenderer implements BlockEntityRenderer<OperatorCons
                        MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
         Direction facing = console.getBlockState().getValue(OperatorConsoleBlock.FACING);
         VertexConsumer buffer = bufferSource.getBuffer(RenderType.entityCutoutNoCull(InventoryMenu.BLOCK_ATLAS));
-        TextureAtlasSprite plain = sprite("minecraft", "block/white_concrete");
+        // Buttons and levers are painted metal: the white paint's smooth fill, tinted (owner, 22 November 2026:
+        // the console should look like the mod's other blocks, not like Create's Train Controls).
+        TextureAtlasSprite plain = sprite(CreateConstructionSite.MODID, "block/painted_steel_white_fill");
 
         poseStack.pushPose();
         poseStack.translate(0.5, 0.0, 0.5);

@@ -1,0 +1,13 @@
+{
+  "type": "create:splashing",
+  "ingredients": [
+    {
+      "tag": "create_construction_site:painted_operator_consoles"
+    }
+  ],
+  "results": [
+    {
+      "id": "create_construction_site:operator_console"
+    }
+  ]
+}

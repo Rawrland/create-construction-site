@@ -1,0 +1,10 @@
+{
+  "parent": "create_construction_site:block/crane_hook",
+  "textures": {
+    "brass": "create_construction_site:block/painted_steel_brown_fill",
+    "cheek": "create_construction_site:block/auto_hook_cheek_brown",
+    "top": "create_construction_site:block/auto_hook_top_brown",
+    "link": "create_construction_site:block/auto_hook_link_panel_brown",
+    "particle": "create_construction_site:block/painted_steel_brown"
+  }
+}

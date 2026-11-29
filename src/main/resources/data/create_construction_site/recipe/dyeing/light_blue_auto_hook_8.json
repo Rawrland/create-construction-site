@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "group": "create_construction_site:dyed_auto_hook",
+  "pattern": [
+    "###",
+    "#D#",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "tag": "create_construction_site:auto_hooks"
+    },
+    "D": {
+      "tag": "c:dyes/light_blue"
+    }
+  },
+  "result": {
+    "count": 8,
+    "id": "create_construction_site:light_blue_auto_hook"
+  }
+}

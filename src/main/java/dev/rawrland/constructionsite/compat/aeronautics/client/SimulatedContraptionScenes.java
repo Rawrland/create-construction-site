@@ -12,8 +12,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.Blocks;
 
 /**
- * The "On Simulated Contraptions" scenes, one per tool, only registered when
- * Create Aeronautics is installed. Modelled on Create: Airwaves' "Airships" scene:
+ * The "On Simulated Contraptions" scenes, one per tool (the bucket's and the blade's only
+ * with Create Aeronautics' optional Offroad part, for the wheels). Modelled on Create: Airwaves' "Airships" scene:
  * a still model of a vehicle builds up step by step, then texts point at the tool.
  * Nothing moves and nothing is simulated.
  *

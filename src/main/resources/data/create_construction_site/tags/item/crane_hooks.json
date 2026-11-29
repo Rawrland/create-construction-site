@@ -1,0 +1,22 @@
+{
+  "replace": false,
+  "values": [
+    "create_construction_site:crane_hook",
+    "create_construction_site:white_crane_hook",
+    "create_construction_site:light_gray_crane_hook",
+    "create_construction_site:gray_crane_hook",
+    "create_construction_site:black_crane_hook",
+    "create_construction_site:brown_crane_hook",
+    "create_construction_site:red_crane_hook",
+    "create_construction_site:orange_crane_hook",
+    "create_construction_site:yellow_crane_hook",
+    "create_construction_site:lime_crane_hook",
+    "create_construction_site:green_crane_hook",
+    "create_construction_site:cyan_crane_hook",
+    "create_construction_site:light_blue_crane_hook",
+    "create_construction_site:blue_crane_hook",
+    "create_construction_site:purple_crane_hook",
+    "create_construction_site:magenta_crane_hook",
+    "create_construction_site:pink_crane_hook"
+  ]
+}

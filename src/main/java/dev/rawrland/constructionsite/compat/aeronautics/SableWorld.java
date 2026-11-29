@@ -6,8 +6,7 @@ import net.minecraft.server.level.ServerLevel;
 
 /**
  * Small questions to Sable, the physics behind Create Aeronautics' simulated
- * contraptions. Only called when Create Aeronautics is installed
- * (see {@link dev.rawrland.constructionsite.compat.Mods#AERONAUTICS}).
+ * contraptions.
  */
 public final class SableWorld {
 

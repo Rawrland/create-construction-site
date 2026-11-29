@@ -37,7 +37,7 @@ import uuid  # noqa: E402
 
 from generate_schematics import (  # noqa: E402
     MOD, TAG_COMPOUND, TAG_STRING, Byte, Float, Int, IntArray, List, Structure,
-    blade_nbt, bucket_nbt, dump_body, dump_body_nbt, joined_blade, joined_bucket_row,
+    blade_nbt, boom_row, boom_square, bucket_nbt, dump_body, dump_body_nbt, joined_blade, joined_bucket_row,
 )
 
 PACK_FORMAT = 48  # data packs for Minecraft 1.21.1
@@ -340,9 +340,14 @@ def paint_shop():
         s.set((x, 1, 5), painted(dye, "bulldozer_blade"), blade_nbt(), facing="north", joined="true")
         props = {f"gate_{side}": "false" for side in ("north", "east", "south", "west")}
         s.set((x, 1, 7), painted(dye, "dump_body"), dump_body_nbt(), joined="false", **props)
+        # The telescopic booms (owner, 22 November 2026), one block each, facing north.
+        for z, kind in ((1, "double"), (12, "triple")):
+            s.set((x, 1, z), painted(dye, f"{kind}_telescopic_boom"), facing="north", through="false", shaft="true")
     chest(s, (2, 1, 10), "north", [(f"minecraft:{d}_dye", 64) for d in DYES] + [
         (f"{MOD}:excavator_bucket", 64), (f"{MOD}:bulldozer_blade", 64), (f"{MOD}:dump_body", 64),
-        (f"{MOD}:corrugated_sheet", 64), (f"{MOD}:brass_plating", 64), ("create:industrial_iron_block", 64)])
+        (f"{MOD}:corrugated_sheet", 64), (f"{MOD}:brass_plating", 64), ("create:industrial_iron_block", 64),
+        (f"{MOD}:double_telescopic_boom", 64), (f"{MOD}:triple_telescopic_boom", 64),
+        (f"{MOD}:hydraulic_cylinder", 16), (f"{MOD}:cylinder_mount", 32)])
     s.set((4, 1, 10), "minecraft:crafting_table")
     s.set((6, 1, 10), "minecraft:water_cauldron", level="3")
     # Create's bulk washing: motor, fan blowing east, one water block closed in by glass, then a depot.
@@ -353,7 +358,7 @@ def paint_shop():
         s.set(pos, "minecraft:glass")
     s.set((13, 1, 10), "create:depot", {"id": "create:depot"})
     # Standing signs at the start of each row (a wall sign would not hold on a tool).
-    for z, label in [(3, "Buckets"), (5, "Blades"), (7, "Dump Bodies")]:
+    for z, label in [(1, "Double Booms"), (3, "Buckets"), (5, "Blades"), (7, "Dump Bodies"), (12, "Triple Booms")]:
         s.set((1, 1, z), "minecraft:oak_sign", sign_nbt([label]), rotation="12", waterlogged="false")
     wall_sign(s, (2, 1, 9), "north", ["Dyes and", "bare tools"])
     wall_sign(s, (6, 1, 9), "north", ["Water", "Cauldron"])
@@ -364,7 +369,11 @@ def paint_shop():
         "Expect: bare tools are brass and painted ones their colour, all with dark steel teeth and "
         "blade edges; and tools of different colours next to each other do not join. Crafting gives one, or eight. The "
         "cauldron turns the whole stack bare and loses one level of water; the fan washes items on the Depot bare. "
-        "Right-clicking a placed tool with a dye does nothing. Ponder (W) opens for every colour.",
+        "Right-clicking a placed tool with a dye does nothing. Ponder (W) opens for every colour. "
+        "Booms (first and last row): only the brass sections take the colour, collars, head and socket rims stay "
+        "dark steel; booms of different colours never join, also not into a 2 x 2 boom. Hydraulic Cylinders "
+        "(chest): paint one, link it between two mounts: only its brass collars show the colour; breaking a mount "
+        "drops the cylinder in its colour.",
     ]
 
 
@@ -586,6 +595,92 @@ def plating_steps():
     ]
 
 
+# --- the telescopic boom (add-telescopic-boom): the game test checklist's rigs A and B -----------
+# The booms are written without block entity data: placed in the world they work out their booms
+# themselves. Each lane's drive comes in from the east like the gantry's, with plain shafts
+# between the levers' blocks and the boom, so no lever's redstone reaches a boom block by accident.
+
+
+def boom_lane(s, kind, front, length):
+    """
+    A boom facing west from front, and its drive east of it: shaft, clutch with START lever,
+    shaft, gearshift with REVERSE lever, Creative Motor facing west. A lever (off) on top of the
+    rearmost boom block switches the boom to passing the rotation through.
+    """
+    fx, y, z = front
+    boom_row(s, kind, front, length, ponder=False)
+    rear = fx + length - 1
+    s.set((rear, y + 1, z), "minecraft:lever", face="floor", facing="north", powered="false")
+    wall_sign(s, (rear, y, z - 1), "north", ["THROUGH", "lever on top:", "on = rotation", "to the tip"])
+    s.set((rear + 1, y, z), "create:shaft", axis="x")
+    start_lever(s, (rear + 2, y, z), "x", sign_pos=(rear + 2, y, z - 1))
+    s.set((rear + 3, y, z), "create:shaft", axis="x")
+    reverse_lever(s, (rear + 4, y, z), "x", sign_pos=(rear + 4, y, z - 1))
+    s.set((rear + 5, y, z), "create:creative_motor", facing="west")
+
+
+def boom_rig():
+    """
+    Checklist rig A. Lane z 2: Double boom 2 long (x 8..9) with Andesite Casings glued in front
+    (x 7, y 1..2 and x 6, y 1). Lane z 5: Triple boom 2 long (x 8..9), nothing in front. Lane z 8:
+    Triple boom 3 long (x 8..10). Row z 11: a Double boom block right behind a Triple block (mixed).
+    """
+    s = Structure(16, 4, 13)
+    floor(s)
+    boom_lane(s, "double", (8, 1, 2), 2)
+    for pos in ((7, 1, 2), (7, 2, 2), (6, 1, 2)):
+        s.set(pos, "create:andesite_casing")
+    s.glue(6, 1, 2, 7, 2, 2)
+    boom_lane(s, "triple", (8, 1, 5), 2)
+    boom_lane(s, "triple", (8, 1, 8), 3)
+    s.set((8, 1, 11), f"{MOD}:triple_telescopic_boom", facing="west", through="false", shaft="true")
+    s.set((9, 1, 11), f"{MOD}:double_telescopic_boom", facing="west", through="false", shaft="true")
+    wall_sign(s, (7, 1, 11), "west", ["MIXED", "Triple, then", "Double behind"])
+    chest(s, (2, 1, 11), "north", [
+        ("minecraft:slime_block", 16), ("create:super_glue", 1), ("create:wrench", 1), ("create:goggles", 1),
+        ("create:mechanical_piston", 1), ("create:shaft", 16), ("minecraft:lever", 4), ("minecraft:stone", 16),
+        (f"{MOD}:double_telescopic_boom", 16), (f"{MOD}:triple_telescopic_boom", 16)])
+    return s, ["Boom:", "rig A"], [
+        "Game test checklist rows A1-A19. Three booms, each with START, REVERSE and THROUGH levers: "
+        "Double 2 long with glued casings (north lane), Triple 2 long (middle), Triple 3 long (south). "
+        "The chest has slime, glue, Wrench, Goggles, a Mechanical Piston to compare stress, and spare booms.",
+        "Expect: the Double reaches 4, the Triples 6 and 9; the glued casings ride along; a Triple's middle "
+        "section goes out first; stopped half way it goes on to a whole block; REVERSE pulls in like a sticky "
+        "piston; THROUGH on holds the boom and turns the tip; the mixed row stays two booms.",
+    ]
+
+
+def boom_square_station():
+    """
+    Checklist rig B. A 2 x 2 Triple boom 3 long facing west (x 6..8, y 1..2, z 3..4; shaft in the
+    bottom left column seen from behind, z 4, y 1) with its drive behind that column; and six Triple
+    booms 2 long side by side in a wall 3 wide and 2 high (x 7..8, y 1..2, z 8..10).
+    """
+    s = Structure(14, 4, 12)
+    floor(s)
+    boom_square(s, "triple", (6, 1, 4), 3, ponder=False)
+    s.set((9, 1, 4), "create:shaft", axis="x")
+    start_lever(s, (10, 1, 4), "x", sign_pos=(10, 1, 5), sign_facing="south")
+    s.set((11, 1, 4), "create:shaft", axis="x")
+    reverse_lever(s, (12, 1, 4), "x", sign_pos=(12, 1, 5), sign_facing="south")
+    s.set((13, 1, 4), "create:creative_motor", facing="west")
+    for z in range(8, 11):
+        for y in (1, 2):
+            boom_row(s, "triple", (7, y, z), 2, ponder=False)
+    wall_sign(s, (6, 1, 9), "west", ["WALL", "3 wide, 2 high:", "six booms"])
+    chest(s, (2, 1, 1), "north", [
+        (f"{MOD}:triple_telescopic_boom", 32), ("create:wrench", 1), ("create:goggles", 1),
+        ("create:shaft", 16), ("create:creative_motor", 1), ("minecraft:lever", 4)])
+    return s, ["Boom:", "rig B"], [
+        "Game test checklist rows B1-B9. Run the 2 x 2 boom with START and REVERSE. Wrench a back block of "
+        "another column and move the drive there; put a lever on a back block. Place booms from the chest on "
+        "its back (and sneaking), take a slice off with sneak + Wrench; add and break blocks a few times.",
+        "Expect: one 2 x 2 boom 3 long that reaches 9, shaft and sockets in one column only (the Wrench moves "
+        "them); redstone on a back block holds it and passes the rotation through; a block on the back adds a "
+        "slice of four, sneaking adds one; sneak + Wrench takes the slice off; no glitches. The wall stays six booms.",
+    ]
+
+
 CREATE_STATIONS = {
     "bucket_digging": bucket_digging,
     "bucket_emptying": bucket_emptying,
@@ -602,6 +697,8 @@ CREATE_STATIONS = {
     "metal_yard": metal_yard,
     "plating_steps": plating_steps,
     "site_yard": site_yard,
+    "boom_rig": boom_rig,
+    "boom_square": boom_square_station,
 }
 
 
@@ -752,6 +849,50 @@ def hydraulic_cylinder():
     ]
 
 
+def boom_vehicle():
+    """
+    Checklist rig C. The owner's vehicle (as vehicle_station, without a tool and the dirt) with a
+    Triple boom 2 long pointing south off its front corner (x 7, y 3, z 5..6) and an Iron Block in
+    front of the tip (z 7). The boom's drive on the vehicle, from z 0: Creative Motor, clutch with
+    START lever, shaft, gearshift with REVERSE lever, shaft. All glued.
+    """
+    s = Structure(15, 5, 13)
+    floor(s)
+    parts = {8: "start", 9: "middle", 10: "middle", 11: "middle", 12: "end"}
+    for x, part in parts.items():
+        axis = "y" if x == 12 else "z"
+        s.set((x, 2, 4), "create:encased_chain_drive", axis=axis, axis_along_first="true", part=part)
+    tire = {"id": "offroad:wheel_mount", "CurrentStack": {"id": "offroad:tire", "count": Int(1)},
+            "ScrollValue": Int(100)}
+    for x in (8, 11):
+        s.set((x, 2, 3), "offroad:wheel_mount", dict(tire), facing="north")
+        s.set((x, 2, 5), "offroad:wheel_mount", dict(tire), facing="south")
+    s.set((12, 3, 4), "create:gearbox", axis="z")
+    reverse_lever(s, (11, 3, 4), "x", sign_pos=(11, 3, 3), reversed_=True)
+    s.set((10, 3, 4), "simulated:red_portable_engine", facing="east", lit="false")
+    s.set((9, 3, 4), "simulated:physics_assembler", face="floor", facing="west")
+    # The boom and its drive along z at x 7, y 3.
+    s.set((7, 3, 0), "create:creative_motor", facing="south")
+    start_lever(s, (7, 3, 1), "z", sign_pos=(6, 3, 1), sign_facing="west")
+    s.set((7, 3, 2), "create:shaft", axis="z")
+    reverse_lever(s, (7, 3, 3), "z", sign_pos=(6, 3, 3), sign_facing="west")
+    s.set((7, 3, 4), "create:shaft", axis="z")
+    for z, rear in ((5, True), (6, False)):
+        s.set((7, 3, z), f"{MOD}:triple_telescopic_boom", facing="south",
+              through="false" if rear else "true", shaft="true")
+    s.set((7, 3, 7), "minecraft:iron_block")
+    s.glue(7, 2, 0, 12, 4, 7)
+    chest(s, (14, 1, 1), "north", [("minecraft:coal", 64), ("minecraft:iron_block", 16)])
+    return s, ["Boom:", "on a vehicle"], [
+        "Game test checklist rows C1-C6. First run the boom out with its START lever (iron block rides along), "
+        "then hold right-click on the Physics Assembler and assemble. Then extend and retract with the boom out "
+        "sideways, put coal in the engine and drive, turn and tilt; save and load.",
+        "Expect: assembling puts the boom's moving blocks down first; the vehicle leans toward the iron block as "
+        "it goes out; the load stays at the tip while driving, no sagging or swinging; length and load are kept "
+        "after loading the world.",
+    ]
+
+
 # Tools on vehicles and Create Aeronautics machines first; the Hydraulic Cylinder next to the
 # Dump Body on its Swivel Bearing (owner, 30 October 2026: technical stations next to each other).
 AERONAUTICS_STATIONS = {
@@ -760,6 +901,7 @@ AERONAUTICS_STATIONS = {
     "dump_body_swivel": dump_body_swivel,
     "hydraulic_cylinder": hydraulic_cylinder,
     "rope": rope,
+    "boom_vehicle": boom_vehicle,
 }
 
 

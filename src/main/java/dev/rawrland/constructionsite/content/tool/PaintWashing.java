@@ -24,6 +24,12 @@ public final class PaintWashing {
         addAll(ModItems.EXCAVATOR_BUCKETS);
         addAll(ModItems.BULLDOZER_BLADES);
         addAll(ModItems.DUMP_BODIES);
+        addAll(ModItems.DOUBLE_TELESCOPIC_BOOMS);
+        addAll(ModItems.TRIPLE_TELESCOPIC_BOOMS);
+        addAll(ModItems.HYDRAULIC_CYLINDERS);
+        addAll(ModItems.AUTO_HOOKS);
+        addAll(ModItems.CRANE_HOOKS);
+        addAll(ModItems.OPERATOR_CONSOLES);
         addAll(ModItems.CORRUGATED_SHEETS);
         addAll(ModItems.BRASS_PLATING);
     }

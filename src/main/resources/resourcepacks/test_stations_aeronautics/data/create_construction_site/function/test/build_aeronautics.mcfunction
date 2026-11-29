@@ -36,4 +36,11 @@ setblock ~60 ~ ~17 minecraft:command_block[facing=up]{Command:"function create_c
 setblock ~60 ~ ~16 minecraft:stone_button[face=wall,facing=north]
 setblock ~60 ~1 ~17 minecraft:oak_sign[rotation=8]{is_waxed:1b,front_text:{messages:['{"text":"Bucket:"}','{"text":"rope"}','{"text":"Button: reset"}','{"text":""}']}}
 execute positioned ~60 ~ ~17 run function create_construction_site:test/reset {station:rope,dx:9,dy:6,dz:9,fx:8,fy:5,fz:10}
+# boom_vehicle
+data modify storage create_construction_site:test text.boom_vehicle set value '[{"text":"Boom: on a vehicle","color":"gold"},{"text":"\\n"},{"text":"Game test checklist rows C1-C6. First run the boom out with its START lever (iron block rides along), then hold right-click on the Physics Assembler and assemble. Then extend and retract with the boom out sideways, put coal in the engine and drive, turn and tilt; save and load.","color":"white"},{"text":"\\n"},{"text":"Expect: assembling puts the boom\'s moving blocks down first; the vehicle leans toward the iron block as it goes out; the load stays at the tip while driving, no sagging or swinging; length and load are kept after loading the world.","color":"white"}]'
+fill ~72 ~ ~16 ~86 ~1 ~17 minecraft:air
+setblock ~72 ~ ~17 minecraft:command_block[facing=up]{Command:"function create_construction_site:test/reset {station:boom_vehicle,dx:15,dy:7,dz:13,fx:14,fy:6,fz:14}"}
+setblock ~72 ~ ~16 minecraft:stone_button[face=wall,facing=north]
+setblock ~72 ~1 ~17 minecraft:oak_sign[rotation=8]{is_waxed:1b,front_text:{messages:['{"text":"Boom:"}','{"text":"on a vehicle"}','{"text":"Button: reset"}','{"text":""}']}}
+execute positioned ~72 ~ ~17 run function create_construction_site:test/reset {station:boom_vehicle,dx:15,dy:7,dz:13,fx:14,fy:6,fz:14}
 tellraw @a[distance=..48] [{"text":"Test stations built.","color":"green"},{"text":"\n"},{"text":"Each station's button puts it back as it was and tells you in chat what to do and what should happen.","color":"white"}]

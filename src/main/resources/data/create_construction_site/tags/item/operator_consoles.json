@@ -1,0 +1,22 @@
+{
+  "replace": false,
+  "values": [
+    "create_construction_site:operator_console",
+    "create_construction_site:white_operator_console",
+    "create_construction_site:light_gray_operator_console",
+    "create_construction_site:gray_operator_console",
+    "create_construction_site:black_operator_console",
+    "create_construction_site:brown_operator_console",
+    "create_construction_site:red_operator_console",
+    "create_construction_site:orange_operator_console",
+    "create_construction_site:yellow_operator_console",
+    "create_construction_site:lime_operator_console",
+    "create_construction_site:green_operator_console",
+    "create_construction_site:cyan_operator_console",
+    "create_construction_site:light_blue_operator_console",
+    "create_construction_site:blue_operator_console",
+    "create_construction_site:purple_operator_console",
+    "create_construction_site:magenta_operator_console",
+    "create_construction_site:pink_operator_console"
+  ]
+}

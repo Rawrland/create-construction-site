@@ -10,15 +10,15 @@ import javax.annotation.Nullable;
  *
  * {@code ServerSubLevel.getMassTracker()} was found on 30 October 2026 by searching the class at
  * runtime (the game log said "mass data: method ServerSubLevel.getMassTracker()"); it is called
- * directly now. Only loaded with Create Aeronautics (from AeroCylinderMountBlockEntity).
+ * directly now. Used by the cylinder mount (CylinderMountBlockEntity).
  */
-final class SableMass {
+public final class SableMass {
 
     private SableMass() {
     }
 
     @Nullable
-    static MassData of(ServerSubLevel subLevel) {
+    public static MassData of(ServerSubLevel subLevel) {
         MassData data = subLevel.getMassTracker();
         return data == null || data.isInvalid() ? null : data;
     }

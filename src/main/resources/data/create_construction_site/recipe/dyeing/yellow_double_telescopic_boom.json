@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    {
+      "tag": "c:dyes/yellow"
+    },
+    {
+      "tag": "create_construction_site:double_telescopic_booms"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "create_construction_site:yellow_double_telescopic_boom"
+  }
+}

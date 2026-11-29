@@ -1,0 +1,21 @@
+{
+  "replace": false,
+  "values": [
+    "create_construction_site:white_auto_hook",
+    "create_construction_site:light_gray_auto_hook",
+    "create_construction_site:gray_auto_hook",
+    "create_construction_site:black_auto_hook",
+    "create_construction_site:brown_auto_hook",
+    "create_construction_site:red_auto_hook",
+    "create_construction_site:orange_auto_hook",
+    "create_construction_site:yellow_auto_hook",
+    "create_construction_site:lime_auto_hook",
+    "create_construction_site:green_auto_hook",
+    "create_construction_site:cyan_auto_hook",
+    "create_construction_site:light_blue_auto_hook",
+    "create_construction_site:blue_auto_hook",
+    "create_construction_site:purple_auto_hook",
+    "create_construction_site:magenta_auto_hook",
+    "create_construction_site:pink_auto_hook"
+  ]
+}

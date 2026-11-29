@@ -1,7 +1,6 @@
 package dev.rawrland.constructionsite.devtools;
 
 import dev.rawrland.constructionsite.CreateConstructionSite;
-import dev.rawrland.constructionsite.compat.Mods;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.PackType;
@@ -14,8 +13,7 @@ import net.neoforged.neoforge.event.AddPackFindersEvent;
  * game started from the development setup. They are turned on by themselves in every world.
  *
  * Only registered when the game is not a finished release (see the mod's entry point), and the
- * files are left out of the finished mod file (build.gradle). The Create Aeronautics stations
- * are only offered when Create Aeronautics is installed: their files name its blocks.
+ * files are left out of the finished mod file (build.gradle).
  *
  * Made by tools/teststations/generate_test_stations.py; see docs/notes/test-stations.md.
  */
@@ -29,9 +27,7 @@ public final class TestStations {
             return;
         }
         offer(event, "test_stations", "Construction Site: test stations");
-        if (Mods.AERONAUTICS) {
-            offer(event, "test_stations_aeronautics", "Construction Site: Create Aeronautics test stations");
-        }
+        offer(event, "test_stations_aeronautics", "Construction Site: Create Aeronautics test stations");
     }
 
     private static void offer(AddPackFindersEvent event, String folder, String title) {

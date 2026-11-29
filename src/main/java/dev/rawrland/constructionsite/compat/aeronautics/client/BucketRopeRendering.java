@@ -1,7 +1,6 @@
 package dev.rawrland.constructionsite.compat.aeronautics.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import dev.rawrland.constructionsite.compat.aeronautics.AeroBucketBlockEntity;
 import dev.rawrland.constructionsite.content.bucket.ExcavatorBucketBlockEntity;
 import dev.simulated_team.simulated.content.blocks.rope.RopeStrandHolderBehavior;
 import dev.simulated_team.simulated.content.blocks.rope.strand.client.ClientRopeStrand;
@@ -13,8 +12,7 @@ import javax.annotation.Nullable;
 
 /**
  * Drawing the ropes tied to a bucket, with Create Aeronautics' own rope drawing.
- * Called by the bucket's renderer only when Create Aeronautics is installed
- * (see {@link dev.rawrland.constructionsite.compat.Mods#AERONAUTICS}).
+ * Called by the bucket's renderer.
  */
 public final class BucketRopeRendering {
 
@@ -53,6 +51,6 @@ public final class BucketRopeRendering {
 
     @Nullable
     private static RopeStrandHolderBehavior holder(ExcavatorBucketBlockEntity bucket) {
-        return bucket instanceof AeroBucketBlockEntity aero ? aero.getBehavior() : null;
+        return bucket.getBehavior();
     }
 }

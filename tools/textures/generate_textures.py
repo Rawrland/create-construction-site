@@ -18,6 +18,7 @@ edges polished iron.
 
 Run:  python generate_textures.py <output folder>
 """
+import math
 import random
 import sys
 from pathlib import Path
@@ -211,14 +212,85 @@ BR = [BRASS_HIGHLIGHT, "#f7cb6c", BRASS_MAIN_LIGHT, BRASS_MAIN, BRASS_MAIN_DARK,
 BRASS_PAINT = [BRASS_HIGHLIGHT, "#f7cb6c", BRASS_MAIN, BRASS_SHADE, "#af794f", BRASS_RIM_LIGHT, BRASS_RIM_DARK]
 
 
+# Bare brass: a soft diagonal sheen inside the frame (owner, 27 November 2026: picked "soft
+# sheen" from a friend's brass textures and variations of them). The frame is the friend's: the
+# brass rim, light on top and left, darker on bottom and right, with dark corners. The 16 paints
+# are made the same way (owner, 27 November 2026): every colour below is taken as so much lighter
+# or darker than BRASS_MAIN, and a paint uses the same steps on its own colour (as paint_palette
+# does with the yellow paint's shades).
+BRASS_SHEEN = ["#dfb361", BRASS_MAIN, "#eabe66", "#eec168"]   # dark to light
+BRASS_FRAME = {
+    "rim_light": BRASS_RIM_LIGHT, "rim_dark": BRASS_RIM_DARK, "corner_top_left": "#734832",
+    "corner": BRASS_CORNER, "bevel_light": "#f7cb6c", "bevel_low": "#e8bf67",
+    "bevel_corner_top_left": "#cfa15b", "bevel_corner": "#d0a25c",
+}
+BAYER_4 = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
+
+
+def paint_base(dye):
+    """A paint's own colour, the middle of its surface."""
+    return DYES[dye] or Y[2]
+
+
+def sheen_colour(brass_colour, base):
+    """One of the brass's colours for another material: the same step lighter or darker than the
+    material's own colour (base) as it is than BRASS_MAIN. base None is bare brass (as it is)."""
+    if base is None:
+        return brass_colour
+    h, l, s = _hls(base)
+    dl = _hls(brass_colour)[1] - _hls(BRASS_MAIN)[1]
+    spread = 0.75 if l > 0.75 or l < 0.25 else 1.0
+    return _hex(h, l + dl * spread, s)
+
+
+def sheen_fill(base=None):
+    """The surface without a frame: a soft sheen, brightening and darkening along the diagonal
+    once every 16 pixels, between the BRASS_SHEEN shades blended with an ordered dither (no hard
+    lines). Repeats seamlessly, so joined surfaces carry it on without a seam."""
+    shades = [sheen_colour(c, base) for c in BRASS_SHEEN]
+    img = new()
+    for x in range(16):
+        for y in range(16):
+            v = 0.5 + 0.5 * math.cos(2 * math.pi * ((x + y) % 16) / 16)
+            f = v * (len(shades) - 1)
+            i = int(f)
+            if i < len(shades) - 1 and f - i > (BAYER_4[y % 4][x % 4] + 0.5) / 16:
+                i += 1
+            img.putpixel((x, y), rgb(shades[i]))
+    return img
+
+
+def sheen_plate(base=None):
+    """The sheen inside the friend's frame (2 pixels: rim, then bevel)."""
+    c = {k: rgb(sheen_colour(v, base)) for k, v in BRASS_FRAME.items()}
+    img = sheen_fill(base)
+    for i in range(16):
+        img.putpixel((i, 0), c["rim_light"])
+        img.putpixel((0, i), c["rim_light"])
+        img.putpixel((i, 15), c["rim_dark"])
+        img.putpixel((15, i), c["rim_dark"])
+    for i in range(1, 15):
+        img.putpixel((i, 1), c["bevel_light"])
+        img.putpixel((1, i), c["bevel_light"])
+        img.putpixel((i, 14), c["bevel_low"])
+        img.putpixel((14, i), c["bevel_low"])
+    img.putpixel((0, 0), c["corner_top_left"])
+    for p in [(15, 0), (0, 15), (15, 15)]:
+        img.putpixel(p, c["corner"])
+    img.putpixel((1, 1), c["bevel_corner_top_left"])
+    for p in [(14, 1), (1, 14), (14, 14)]:
+        img.putpixel(p, c["bevel_corner"])
+    return img
+
+
 def brass_fill():
-    """Bare brass without a frame: made like the paints' fill, from the brass palette."""
-    return painted_fill(BRASS_PAINT)
+    """Bare brass without a frame."""
+    return sheen_fill()
 
 
 def brass():
-    """Bare brass with its frame: made like the painted plating, from the brass palette."""
-    return painted_plate(BRASS_PAINT)
+    """Bare brass with its frame."""
+    return sheen_plate()
 
 
 # Polished iron, light to dark: close shades, so the bright edges stay calm.
@@ -226,18 +298,14 @@ P = ["#b2b0ad", "#a6a4a2", "#9b9a99", "#908e8d", "#858282", "#767272"]
 
 
 def polished_iron_fill():
-    """Polished iron without a frame: Polished Iron Plating. Smooth like the paints; no scratches,
-    they read as stray light pixels (owner, 29 October 2026)."""
-    img = new()
-    smooth(img, P, 2, seed=17, strength=0.1)
-    return img
+    """Polished iron without a frame: Polished Iron Plating. The brass's soft sheen in polished
+    iron (owner, 27 November 2026); no scratches, they read as stray light pixels (29 October)."""
+    return sheen_fill(P[2])
 
 
 def polished_iron():
-    """Polished iron with its frame."""
-    img = polished_iron_fill()
-    plate_frame(img, P, 1, 3, 5)
-    return img
+    """Polished iron with its frame: the brass's frame in polished iron (owner, 27 November 2026)."""
+    return sheen_plate(P[2])
 
 
 def painted_panel():
@@ -283,17 +351,14 @@ def worn_steel():
 
 
 def dark_steel_fill():
-    """Dark steel without a frame, for hinges, brackets and pins, close to Create's dark metal block."""
-    img = new()
-    smooth(img, S, 7, seed=9, strength=0.12)
-    return img
+    """Dark steel without a frame, for hinges, brackets and pins, close to Create's dark metal
+    block: the brass's soft sheen in dark steel (owner, 27 November 2026)."""
+    return sheen_fill(S[7])
 
 
 def dark_steel():
-    """Dark steel with its frame."""
-    img = dark_steel_fill()
-    plate_frame(img, S, 5, 8, 9)
-    return img
+    """Dark steel with its frame: the brass's frame in dark steel (owner, 27 November 2026)."""
+    return sheen_plate(S[7])
 
 
 def _yellow_black(band, edge):
@@ -448,12 +513,13 @@ def connected(framed, fill):
                         sx, sy = x, (y if (not top or t) and (not bottom or b) else 6 + y % 2)
                     if sx is not None:
                         tile.putpixel((x, y), framed.getpixel((sx, sy)))
+            # Inner corners: only the one outline pixel where the two neighbours' outlines meet,
+            # so the frame turns the corner as a clean L. Three pixels made the outlines overshoot
+            # into a small cross at a stair's step and an L of blocks (owner, 21 November 2026).
             outline = framed.getpixel((8, 0))
-            for name, (cx, cy, dx, dy) in {"a": (0, 0, 1, 1), "b": (15, 0, -1, 1),
-                                           "c": (0, 15, 1, -1), "d": (15, 15, -1, -1)}.items():
+            for name, (cx, cy) in {"a": (0, 0), "b": (15, 0), "c": (0, 15), "d": (15, 15)}.items():
                 if name in inner:
-                    for px, py in [(cx, cy), (cx + dx, cy), (cx, cy + dy)]:
-                        tile.putpixel((px, py), outline)
+                    tile.putpixel((cx, cy), outline)
             sheet.paste(tile, (tx * 16, ty * 16))
     return sheet
 
@@ -528,11 +594,12 @@ TEXTURES = {
 }
 for _dye in DYES:
     _p = paint_palette(_dye)
-    TEXTURES[f"painted_steel_{_dye}"] = (lambda p=_p: painted_plate(p))
-    TEXTURES[f"painted_steel_{_dye}_fill"] = (lambda p=_p: painted_fill(p))
+    # Painted plating: the brass's sheen and frame in the paint's colour (owner, 27 November 2026).
+    TEXTURES[f"painted_steel_{_dye}"] = (lambda d=_dye: sheen_plate(paint_base(d)))
+    TEXTURES[f"painted_steel_{_dye}_fill"] = (lambda d=_dye: sheen_fill(paint_base(d)))
     TEXTURES[f"corrugated_{_dye}"] = (lambda p=_p: corrugated(p))
     # The Painted Metal Block's connected texture (Create's casing layout).
-    TEXTURES[f"painted_steel_{_dye}_connected"] = (lambda p=_p: connected(painted_plate(p), painted_fill(p)))
+    TEXTURES[f"painted_steel_{_dye}_connected"] = (lambda d=_dye: connected(sheen_plate(paint_base(d)), sheen_fill(paint_base(d))))
 # Brass Plating's connected texture (bare brass, Create's casing layout).
 TEXTURES["brass_connected"] = lambda: connected(brass(), brass_fill())
 # Dark Steel Plating and Polished Iron Plating: the tools' other two metals as blocks.
@@ -543,9 +610,14 @@ TEXTURES["corrugated_brass"] = lambda: corrugated(["#f7cb6c", "#eec168", BRASS_M
                                                     BRASS_SHADE_DARK, BRASS_RIM_LIGHT])
 
 # --- hydraulics (owner, 6 November 2026: "the colours are too perfect") ----------------
-# The cylinder's parts get the platings' edges: a dark outline and a light and a dark bevel
-# along both sides of each bar. Only the first `width` columns are used (the renderer samples
-# them pixel for pixel); the pattern runs along the rows, so the bars repeat seamlessly.
+# The cylinder and the telescopic boom are drawn in code from the base materials (use-plated-
+# textures, 22 November 2026): HydraulicCylinderRenderer and TelescopicBoomRenderer lay the platings'
+# own textures (brass / painted_steel_<colour>, dark_steel, each framed and _fill) with
+# PlatedSurface, so they need no strips of their own and nothing per colour. Only what a framed
+# tile cannot cover keeps a texture here, made from a base material's palette: the rod and the
+# mount's pin (4 pixels across, too thin for a frame), the mount's base and ears (thin faces cut
+# from a plate), the triple boom's hazard head (a pattern), and the boom item's head front (its
+# opening painted in, as an item cannot be recessed).
 
 def bar(fill, palette, width, light, dark, outline=None):
     """A bar's side: columns 0..width-1 across the bar, the fill's own rows along it."""
@@ -591,15 +663,197 @@ def cylinder_mount_base():
     return img
 
 
-TEXTURES["cylinder_barrel"] = lambda: bar(dark_steel_fill(), S, 7, 5, 8, 9)
-TEXTURES["cylinder_collar"] = lambda: bar(brass_fill(), BRASS_PAINT, 9, 1, 3, 4)
-TEXTURES["cylinder_rod"] = lambda: bar(polished_iron_fill(), P, 4, 0, 4)
-TEXTURES["cylinder_eye"] = lambda: bar(dark_steel_fill(), S, 6, 5, 8, 9)
 TEXTURES["cylinder_mount_base"] = cylinder_mount_base
-TEXTURES["cylinder_barrel_end"] = lambda: bar_end(dark_steel_fill(), S, 7, 5, 8, 9)
-TEXTURES["cylinder_collar_end"] = lambda: bar_end(brass_fill(), BRASS_PAINT, 9, 1, 3, 4)
+TEXTURES["cylinder_rod"] = lambda: bar(polished_iron_fill(), P, 4, 0, 4)
 TEXTURES["cylinder_rod_end"] = lambda: bar_end(polished_iron_fill(), P, 4, 0, 4)
-TEXTURES["cylinder_eye_end"] = lambda: bar_end(dark_steel_fill(), S, 6, 5, 8, 9)
+
+
+def cylinder_mount_ear():
+    """The mount's ears (6 x 9 pixels on their wide sides): a plate framed like Dark Steel Plating
+    in the top-left 6 x 9 (outline, light edge top and left, dark edge bottom and right). The
+    narrow faces and the top take their edge strips from it (owner, 21 November 2026)."""
+    img = dark_steel_fill()
+    for x in range(6):
+        for y in range(9):
+            if x in (0, 5) or y in (0, 8):
+                img.putpixel((x, y), rgb(S[9]))
+    light_frame(img, S, 5, 8, 1, 1, 5, 8)
+    return img
+
+
+TEXTURES["cylinder_mount_ear"] = cylinder_mount_ear
+
+# --- telescopic boom (add-telescopic-boom) ----------------------------------------------------
+# The triple boom's head: yellow and black hazard stripes on its sides, edged in dark steel, so the
+# triple can be told from the double at a glance (owner, 15 November 2026). The double keeps the
+# dark steel head.
+HAZARD_YELLOW = ["#ffd84a", "#f2c12e"]
+HAZARD_BLACK = ["#3a3a3e", "#2b2b2e"]
+
+
+def boom_head_hazard(width, stripe):
+    img = Image.new("RGBA", (max(width, 16), 16))
+    for x in range(img.width):
+        for y in range(16):
+            black = ((x + y) // stripe) % 2 == 0
+            img.putpixel((x, y), rgb((HAZARD_BLACK if black else HAZARD_YELLOW)[1]))
+    for y in range(16):
+        img.putpixel((0, y), rgb(S[9]))
+        img.putpixel((width - 1, y), rgb(S[9]))
+    return img
+
+
+TEXTURES["boom_head_hazard_16"] = lambda: boom_head_hazard(16, 2)
+TEXTURES["boom_head_hazard_32"] = lambda: boom_head_hazard(32, 4)
+
+
+def boom_socket_item_dark():
+    """The boom item's head front: Dark Steel Plating's face with the shaft's opening painted in
+    (the placed boom draws it recessed, in code)."""
+    img = dark_steel()
+    for i in range(4, 12):
+        for p in [(i, 4), (4, i), (i, 11), (11, i)]:
+            img.putpixel(p, rgb(S[9]))
+    for x in range(5, 11):
+        for y in range(5, 11):
+            img.putpixel((x, y), rgb("#1f1f22"))
+    return img
+
+
+TEXTURES["boom_socket_item_dark"] = boom_socket_item_dark
+
+
+# --- crane hook (add-auto-hook) ---------------------------------------------------------------
+# Faces a 16 x 16 framed tile cannot cover (create-style.md, "Base materials"): the hook block's
+# cheeks (14 x 7) and top (14 x 12), and the Lifting Eye's plate (14 x 11). Each texture holds the
+# plating's frame drawn around exactly that face, where the face sits in the block (the models lay
+# every face's texture by its position). Outside the face the texture is empty.
+
+
+def sheen_panel(img, x0, y0, x1, y1, base=None):
+    """The plating (sheen and frame: rim, then bevel) on the rectangle x0..x1-1, y0..y1-1 of img."""
+    c = {k: rgb(sheen_colour(v, base)) for k, v in BRASS_FRAME.items()}
+    fill = sheen_fill(base)
+    for x in range(x0, x1):
+        for y in range(y0, y1):
+            img.putpixel((x, y), fill.getpixel((x % 16, y % 16)))
+    r, b = x1 - 1, y1 - 1
+    for x in range(x0, x1):
+        img.putpixel((x, y0), c["rim_light"])
+        img.putpixel((x, b), c["rim_dark"])
+    for y in range(y0, y1):
+        img.putpixel((x0, y), c["rim_light"])
+        img.putpixel((r, y), c["rim_dark"])
+    for x in range(x0 + 1, r):
+        img.putpixel((x, y0 + 1), c["bevel_light"])
+        img.putpixel((x, b - 1), c["bevel_low"])
+    for y in range(y0 + 1, b):
+        img.putpixel((x0 + 1, y), c["bevel_light"])
+        img.putpixel((r - 1, y), c["bevel_low"])
+    img.putpixel((x0, y0), c["corner_top_left"])
+    for p in [(r, y0), (x0, b), (r, b)]:
+        img.putpixel(p, c["corner"])
+    img.putpixel((x0 + 1, y0 + 1), c["bevel_corner_top_left"])
+    for p in [(r - 1, y0 + 1), (x0 + 1, b - 1), (r - 1, b - 1)]:
+        img.putpixel(p, c["bevel_corner"])
+    return img
+
+
+def auto_hook_cheek(base=None):
+    """One sheet for the hook block's brass sides (owner, 28 November 2026: no new textures),
+    laid on the faces by position, each kind shifted to its own rows:
+    rows 0..6: the rim around both cheek sides (x 1..15, y 9..16 of the block), brass with the
+    plating's frame along the outer edge; row 6 is also the dark lip at the bottom of each recess;
+    rows 7..13: the hook block's front and back (z 2..14, y 9..16), framed the same way."""
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    sheen_panel(img, 1, 0, 15, 7, base)
+    sheen_panel(img, 2, 7, 14, 14, base)
+    return img
+
+
+def auto_hook_top(base=None):
+    """The hook block's flat top, where the rope is tied: brass, framed."""
+    return sheen_panel(Image.new("RGBA", (16, 16), (0, 0, 0, 0)), 1, 2, 15, 14, base)
+
+
+def lifting_eye_plate():
+    """The Lifting Eye's plate: Dark Steel Plating, framed."""
+    return sheen_panel(Image.new("RGBA", (16, 16), (0, 0, 0, 0)), 1, 3, 15, 14, S[7])
+
+
+def auto_hook_lamp(lit):
+    """The bolt's little lamp: red and lit while it is locked, dark when open. A bright middle and
+    a darker edge, so it reads as a lens."""
+    shades = ["#ff8a6a", "#f0412e", "#b52a1f"] if lit else ["#6a2a26", "#4f1f1c", "#3a1715"]
+    img = new()
+    for x in range(16):
+        for y in range(16):
+            d = max(abs(x - 7.5), abs(y - 7.5))
+            img.putpixel((x, y), rgb(shades[0] if d < 3 else shades[1] if d < 6 else shades[2]))
+    return img
+
+
+def auto_hook_link_panel(base=None):
+    """One sheet for the hook block's recesses and cheek bottoms (owner, 28 November 2026: no new
+    textures); rows 0..6 are the floor of the channel recess in one cheek of the hook block (owner, 28 November 2026:
+    one cheek the warning, the other the two channel items): a pad behind each item as on Create's
+    Redstone Link, a red one for the first item (nearer the hook's front, the left one seen from
+    the recess) and a blue one for the second, matching Create's Redstone Link (owner's game test,
+    28 November 2026: its first item sits on the red pad), each filling its half of the recess (5 pixels
+    square, owner: "bigger"): Create's two shades in a checker, a lighter edge top and left, a
+    darker one bottom and right (as seen on the block). A dark 2-pixel divider between them. Only the recess, x 2..13 and
+    y 1..5 of the texture (the block's y 10..15), is seen; laid by position, so x here is the block's x, and the hook's
+    front (east when it faces east) is on the right of the texture."""
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    fill = sheen_fill(S[8])
+    for x in range(1, 15):
+        for y in range(0, 7):
+            img.putpixel((x, y), fill.getpixel((x, y)))
+    # x0, (light edge, shade 1, shade 2, dark edge): blue at the back (x 2..6), red at the front (x 9..13).
+    pads = ((2, ("#6a86d6", "#5371c6", "#5059ab", "#3d4790")), (9, ("#b0424b", "#97333b", "#7d2d3b", "#5e2230")))
+    for x0, (light, c1, c2, dark) in pads:
+        for x in range(x0, x0 + 5):
+            for y in range(1, 6):
+                # Seen from outside, the texture is mirrored (x runs right to left), so the edge
+                # lit from the top left is on the texture's right.
+                if y == 5 or x == x0:
+                    colour = dark
+                elif y == 1 or x == x0 + 4:
+                    colour = light
+                else:
+                    colour = c1 if (x + y) % 2 == 0 else c2
+                img.putpixel((x, y), rgb(colour))
+    for y in range(1, 6):
+        img.putpixel((7, y), rgb(S[9]))
+        img.putpixel((8, y), rgb(S[8]))
+    # Rows 8..10: the warning band of the other cheek's recess, 3 pixels high and 8 wide (chosen on
+    # 27 November 2026), x 4..11, brass around it (hidden behind the badge's frame).
+    brass = sheen_fill(base)
+    for x in range(1, 15):
+        for y in range(7, 12):
+            img.putpixel((x, y), brass.getpixel((x, y)))
+    for x in range(4, 12):
+        for y in range(8, 11):
+            d = (x + y) % 6
+            colour = (HAZARD_YELLOW[0] if d == 0 else HAZARD_YELLOW[1]) if d < 3 else (HAZARD_BLACK[0] if d == 3 else HAZARD_BLACK[1])
+            img.putpixel((x, y), rgb(colour))
+    # Rows 12..14: the bottom of a cheek (14 by 3), framed; both cheeks use it.
+    sheen_panel(img, 1, 12, 15, 15, base)
+    return img
+
+
+TEXTURES["auto_hook_link_panel"] = auto_hook_link_panel
+TEXTURES["auto_hook_lamp_on"] = lambda: auto_hook_lamp(True)
+TEXTURES["auto_hook_lamp_off"] = lambda: auto_hook_lamp(False)
+TEXTURES["auto_hook_cheek"] = auto_hook_cheek
+TEXTURES["auto_hook_top"] = auto_hook_top
+TEXTURES["lifting_eye_plate"] = lifting_eye_plate
+# The hook block in the 16 paint colours (owner, 28 November 2026): its brass sheets in the paint;
+# the pads and the warning stripes stay as they are.
+for _dye in DYES:
+    TEXTURES[f"auto_hook_cheek_{_dye}"] = (lambda d=_dye: auto_hook_cheek(paint_base(d)))
+    TEXTURES[f"auto_hook_top_{_dye}"] = (lambda d=_dye: auto_hook_top(paint_base(d)))
+    TEXTURES[f"auto_hook_link_panel_{_dye}"] = (lambda d=_dye: auto_hook_link_panel(paint_base(d)))
 
 if __name__ == "__main__":
     out = Path(sys.argv[1] if len(sys.argv) > 1 else "out")
