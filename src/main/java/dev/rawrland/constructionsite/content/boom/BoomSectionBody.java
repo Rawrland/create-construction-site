@@ -223,15 +223,11 @@ final class BoomSectionBody {
                 search.searchMovedStructure(level, front);
             } catch (Exception e) {
                 // Too big, or something that cannot move: take what is in front alone.
-                dev.rawrland.constructionsite.CreateConstructionSite.LOGGER.info(
-                    "[boom test] search from {} failed: {}", front, e.toString());
                 blocks.add(front);
             }
         }
         blocks.addAll(search.getBlocks());
         blocks.removeIf(pos -> level.getBlockState(pos).isAir() || search.isBoom(pos));
-        dev.rawrland.constructionsite.CreateConstructionSite.LOGGER.info("[boom test] takes {} blocks: {}, glue {}, honey {}",
-            blocks.size(), blocks, search.getGlues().size(), search.getHoneyGlues().size());
         if (blocks.isEmpty()) {
             return;
         }
