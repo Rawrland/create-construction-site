@@ -71,6 +71,8 @@ public class TelescopicBoomBlockEntity extends KineticBlockEntity implements ICo
     private float offset;
     /** Movement this tick, in blocks (+ out, - in); 0 standing still. Drawn between ticks. */
     private float lastStep;
+    /** The physics section is on its way (set off from a whole block); not saved. */
+    private boolean sectionMoving;
     /** The way it last moved: +1 out, -1 in. Where it settles when the drive stops. */
     private int lastDirection = 1;
     /** Something stood in the way: hold until the drive stops or turns the other way. */
@@ -104,7 +106,7 @@ public class TelescopicBoomBlockEntity extends KineticBlockEntity implements ICo
     private AbstractContraptionEntity movedContraption;
 
     /**
-     * On a physics body (rework-boom-physics, first test): the moving section is its own body
+     * The moving section is its own physics body (rework-boom-physics)
      * (BoomSectionBody), held by a joint that slides with the offset. Its id and its tip block (in
      * its plot) are saved; the joint is made again after loading.
      */
@@ -114,6 +116,29 @@ public class TelescopicBoomBlockEntity extends KineticBlockEntity implements ICo
     private BlockPos sectionTip;
     @Nullable
     private GenericConstraintHandle sectionJoint;
+    /**
+     * A Triple boom's middle section, as its own body too (owner, 30 November 2026: "the middle
+     * part does render, but does not have a physics object"). Joined to the boom like the inner
+     * section, out by middleOut. The inner section is held to the boom as well; its part inside the
+     * middle section has no physics collision (BoomExtensionBlock.INSIDE).
+     */
+    @Nullable
+    private UUID middleBody;
+    @Nullable
+    private BlockPos middleTip;
+    @Nullable
+    private GenericConstraintHandle middleJoint;
+    private int middleWait;
+    /** Turns off collision between the middle and inner sections (BoomSectionBody.pair); not saved. */
+    @Nullable
+    private GenericConstraintHandle pairJoint;
+    private int dissolveCountdown;
+    /**
+     * The boom is held: it wants to extend, but a section is more than HOLD_LIMIT off its place
+     * (something is in the way). Synced, so the client holds too.
+     */
+    private boolean held;
+    private static final double HOLD_LIMIT = 0.5;
     /** After loading: ticks waited for the section's body to be there before making a new one. */
     private int sectionWait;
 
@@ -138,6 +163,30 @@ public class TelescopicBoomBlockEntity extends KineticBlockEntity implements ICo
 
     public float offset() {
         return offset;
+    }
+
+    /** The section's own physics body, or null (synced to the client for drawing). */
+    @Nullable
+    public UUID sectionBodyId() {
+        return sectionBody;
+    }
+
+    /** The section's tip block in its body's plot, or null. */
+    @Nullable
+    public BlockPos sectionTipPos() {
+        return sectionTip;
+    }
+
+    /** A Triple boom's middle section body, or null (synced to the client for drawing). */
+    @Nullable
+    public UUID middleBodyId() {
+        return middleBody;
+    }
+
+    /** The middle section's tip block in its body's plot, or null. */
+    @Nullable
+    public BlockPos middleTipPos() {
+        return middleTip;
     }
 
     /** The offset to draw this frame, between last tick's and this tick's. */
@@ -278,7 +327,7 @@ public class TelescopicBoomBlockEntity extends KineticBlockEntity implements ICo
 
     /** Whether the boom is out or moving. */
     public boolean isOut() {
-        return offset > 0 || movedContraption != null || sectionBody != null;
+        return offset > 0 || movedContraption != null || sectionBody != null || middleBody != null;
     }
 
     public boolean isAnchor() {
@@ -347,9 +396,15 @@ public class TelescopicBoomBlockEntity extends KineticBlockEntity implements ICo
             syncCountdown = 10;
             syncStates(boom);
         }
-        // On a physics body, a section made before (or before loading) gets its joint back.
+        // The section moves as its own physics body everywhere, joined to the boom's body or, for a
+        // boom in the normal world, to the world (owner, 29 November 2026: "normal world booms should
+        // also work like we changed them for vehicles now"). A section made before (or before
+        // loading) gets its joint back.
         ServerSubLevel ownBody = client ? null : BoomSectionBody.ownBody(this);
-        if (ownBody != null && sectionBody != null && (sectionJoint == null || !sectionJoint.isValid())) {
+        boolean physics = !client;
+        if (physics && (sectionBody != null && (sectionJoint == null || !sectionJoint.isValid())
+            || middleBody != null && (middleJoint == null || !middleJoint.isValid()
+                || sectionBody != null && (pairJoint == null || !pairJoint.isValid())))) {
             ensureSection((ServerLevel) level, ownBody, boom);
         }
 
@@ -380,6 +435,11 @@ public class TelescopicBoomBlockEntity extends KineticBlockEntity implements ICo
         }
         goal = Mth.clamp(goal, 0, range());
         if (offset == goal || blocked || speed <= 0) {
+            if (physics && offset == 0 && (sectionBody != null || middleBody != null) && --dissolveCountdown <= 0) {
+                // Tried again now and then (something on the boom's side may have been in the way).
+                dissolveCountdown = 20;
+                dissolveSections(boom);
+            }
             return;
         }
         // A triple boom stops in between, where its middle section is all out: from there the inner
@@ -392,11 +452,24 @@ public class TelescopicBoomBlockEntity extends KineticBlockEntity implements ICo
         // On a physics body the section is its own body on a sliding joint: nothing is lifted out of
         // the world (owner, 29 November 2026: rope blocks on the tip dropped). Otherwise, setting off
         // from standing still, the moving section and what it carries become a contraption.
-        if (ownBody != null) {
+        if (physics) {
+            if (movedContraption != null) {
+                // Left moving the old way (a world saved mid-move): put it down first.
+                offset = Math.round(offset);
+                putDown();
+            }
             if (!ensureSection((ServerLevel) level, ownBody, boom)) {
                 blocked = true;
                 notifyUpdate();
                 return;
+            }
+            if (!sectionMoving) {
+                // Setting off from a whole block: what is in front of the tip (and stuck to it) joins
+                // the section. (Loaded in between two blocks, there is nothing lined up to take.)
+                if (offset == Math.round(offset)) {
+                    BoomSectionBody.takeFront((ServerLevel) level, boom, Math.round(offset), sectionTip);
+                }
+                sectionMoving = true;
             }
         } else if (!client && movedContraption == null && offset == Math.round(offset) && !startMoving(target > offset)) {
             blocked = true;
@@ -405,6 +478,23 @@ public class TelescopicBoomBlockEntity extends KineticBlockEntity implements ICo
         }
 
         float step = Math.signum(target - offset) * Math.min(Math.abs(target - offset), speed);
+        // Like a Mechanical Piston that is blocked: while a section is held up (by a wall, another
+        // body, a heavy load), the boom does not extend further. It moves on once the section has
+        // caught up; retracting always goes.
+        if (physics && step > 0) {
+            boolean nowHeld = sectionHeldUp((ServerLevel) level, ownBody, boom)
+                || ownBody == null && pathBlocked((ServerLevel) level, boom, offset + step);
+            if (nowHeld != held) {
+                held = nowHeld;
+                notifyUpdate();
+            }
+        } else if (!client && held) {
+            held = false;
+            notifyUpdate();
+        }
+        if (held && step > 0) {
+            return;
+        }
         float next = offset + step;
         if (movedContraption != null) {
             if (!client && collides(offset, next)) {
@@ -420,9 +510,11 @@ public class TelescopicBoomBlockEntity extends KineticBlockEntity implements ICo
         }
         offset = next;
         lastStep = step;
-        if (ownBody != null && sectionJoint != null) {
+        if (physics && sectionJoint != null) {
             BoomSectionBody.slide((ServerLevel) level, sectionJoint, ownBody, BoomSectionBody.body((ServerLevel) level, sectionBody),
                 boom, offset);
+            BoomSectionBody.updateInside((ServerLevel) level, sectionTip, boom.facing(), offset, middleLimit());
+            slideMiddle((ServerLevel) level, ownBody, boom);
         }
 
         // Stops only where it must: at either end, between the triple's stages, or at a whole block
@@ -513,7 +605,7 @@ public class TelescopicBoomBlockEntity extends KineticBlockEntity implements ICo
     void moveShaft(BoomGroup.Boom boom, int corner) {
         shaftCorner = corner;
         // Extension blocks out in front carry the shaft along too.
-        if (offset > 0 && movedContraption == null) {
+        if (offset > 0 && movedContraption == null && sectionBody == null) {
             placeExtension(Math.round(offset));
         }
         syncStates(boom);
@@ -648,44 +740,167 @@ public class TelescopicBoomBlockEntity extends KineticBlockEntity implements ICo
     /** Stops at a whole block: carried blocks put down, extension blocks set. */
     private void arrive() {
         offset = Math.round(offset);
+        sectionMoving = false;
         if (movedContraption != null) {
             putDown();
         }
-        if (BoomSectionBody.ownBody(this) == null) {
-            placeExtension(Math.round(offset));
-        } else if (sectionJoint != null && level instanceof ServerLevel serverLevel) {
+        if (sectionJoint != null && level instanceof ServerLevel serverLevel) {
             BoomSectionBody.slide(serverLevel, sectionJoint, BoomSectionBody.ownBody(this),
                 BoomSectionBody.body(serverLevel, sectionBody), group(), offset);
+            if (group() != null) {
+                BoomSectionBody.updateInside(serverLevel, sectionTip, facing(), offset, middleLimit());
+                slideMiddle(serverLevel, BoomSectionBody.ownBody(this), group());
+            }
         }
+        if (offset == 0 && group() != null) {
+            dissolveSections(group());
+        }
+        notifyUpdate();
+    }
+
+    /**
+     * All in: the sections' bodies go, what they carry is put back on the boom's side (see
+     * BoomSectionBody.dissolve). Not while a saved section is still loading, and not if something
+     * on the boom's side is in the way (then it stays as it is).
+     */
+    private void dissolveSections(BoomGroup.Boom boom) {
+        if (!(level instanceof ServerLevel serverLevel) || sectionBody == null && middleBody == null) {
+            return;
+        }
+        ServerSubLevel section = BoomSectionBody.body(serverLevel, sectionBody);
+        ServerSubLevel middle = BoomSectionBody.body(serverLevel, middleBody);
+        if (sectionBody != null && section == null || middleBody != null && middle == null) {
+            return;
+        }
+        if (section != null && sectionTip != null && !BoomSectionBody.dissolve(serverLevel, section, sectionTip, boom.anchor())) {
+            return;
+        }
+        if (middle != null && middleTip != null && !BoomSectionBody.dissolve(serverLevel, middle, middleTip, boom.anchor())) {
+            return;
+        }
+        dropSection();
         notifyUpdate();
     }
 
     // ------------------------------------------------------- the section as a physics body
 
     /**
-     * Makes sure the section's body and its joint are there (boom on a physics body only). A
+     * Makes sure the section's body and its joint are there. A
      * section saved with the world is waited for a few seconds after loading before a new one is
      * made. Extension blocks left in front from moving the old way are taken away first.
      */
-    private boolean ensureSection(ServerLevel serverLevel, ServerSubLevel own, BoomGroup.Boom boom) {
+    private boolean ensureSection(ServerLevel serverLevel, @Nullable ServerSubLevel own, BoomGroup.Boom boom) {
         if (sectionJoint != null && sectionJoint.isValid()) {
-            return true;
+            return ensureMiddle(serverLevel, own, boom);
         }
         ServerSubLevel section = BoomSectionBody.body(serverLevel, sectionBody);
-        if (section == null && sectionBody != null && ++sectionWait < 100) {
-            return false;
+        if (section == null && sectionBody != null) {
+            // The saved section is not loaded (yet). Never make a second one meanwhile: the new one
+            // could take the old one's plot, and the old one then fails to load ("Plot already
+            // exists" in the log, owner, 30 November 2026). If Sable holds it, it is loaded now; it
+            // is forgotten only when it is nowhere to be found for a whole minute.
+            if (BoomSectionBody.pending(serverLevel, sectionBody) || ++sectionWait < 1200) {
+                return false;
+            }
+            sectionBody = null;
+            sectionTip = null;
         }
         if (section == null || sectionTip == null) {
             clearExtension(Math.round(offset));
-            section = BoomSectionBody.create(serverLevel, own, boom, offset, shaftCorner(), sections(), worldPosition);
+            section = BoomSectionBody.create(serverLevel, own, boom, offset, shaftCorner(), sections(), worldPosition, false, middleLimit());
             sectionBody = section.getUniqueId();
             sectionTip = section.getPlot().getCenterBlock();
             setChanged();
         }
         sectionWait = 0;
         BoomSectionBody.claim(serverLevel, sectionTip, boom.facing(), worldPosition);
+        BoomSectionBody.updateInside(serverLevel, sectionTip, boom.facing(), offset, middleLimit());
         sectionJoint = BoomSectionBody.join(serverLevel, own, section, sectionTip, boom, offset);
-        return sectionJoint != null;
+        return sectionJoint != null && ensureMiddle(serverLevel, own, boom);
+    }
+
+    /** A boom in the normal world: whether world blocks stand where its sections would move into. */
+    private boolean pathBlocked(ServerLevel serverLevel, BoomGroup.Boom boom, float next) {
+        ServerSubLevel section = BoomSectionBody.body(serverLevel, sectionBody);
+        if (section != null && sectionTip != null
+            && BoomSectionBody.pathBlocked(serverLevel, section, sectionTip, boom, Mth.ceil(next))) {
+            return true;
+        }
+        // A Triple boom's middle section moves only while the boom is not yet out by its length.
+        ServerSubLevel middle = BoomSectionBody.body(serverLevel, middleBody);
+        return offset < length && middle != null && middleTip != null
+            && BoomSectionBody.pathBlocked(serverLevel, middle, middleTip, boom, Mth.ceil(middleOut(next, length)));
+    }
+
+    /** Whether a section's body is more than HOLD_LIMIT off its place. */
+    private boolean sectionHeldUp(ServerLevel serverLevel, @Nullable ServerSubLevel own, BoomGroup.Boom boom) {
+        ServerSubLevel section = BoomSectionBody.body(serverLevel, sectionBody);
+        if (section != null && sectionTip != null
+            && BoomSectionBody.offBy(own, section, sectionTip, boom, offset) > HOLD_LIMIT) {
+            return true;
+        }
+        ServerSubLevel middle = BoomSectionBody.body(serverLevel, middleBody);
+        return middle != null && middleTip != null
+            && BoomSectionBody.offBy(own, middle, middleTip, boom, middleOut(offset, length)) > HOLD_LIMIT;
+    }
+
+    /** How far a Triple boom's middle section is out (0 for a Double: the boom itself holds the section). */
+    private float middleLimit() {
+        return sections() >= 3 ? middleOut(offset, length) : 0;
+    }
+
+    /** A Triple boom's middle section: its body and joint, as ensureSection does for the inner one. */
+    private boolean ensureMiddle(ServerLevel serverLevel, @Nullable ServerSubLevel own, BoomGroup.Boom boom) {
+        if (sections() < 3) {
+            return true;
+        }
+        if (middleJoint != null && middleJoint.isValid()) {
+            return ensurePair(serverLevel);
+        }
+        float out = middleOut(offset, length);
+        ServerSubLevel middle = BoomSectionBody.body(serverLevel, middleBody);
+        if (middle == null && middleBody != null) {
+            if (BoomSectionBody.pending(serverLevel, middleBody) || ++middleWait < 1200) {
+                return false;
+            }
+            middleBody = null;
+            middleTip = null;
+        }
+        if (middle == null || middleTip == null) {
+            middle = BoomSectionBody.create(serverLevel, own, boom, out, shaftCorner(), sections(), worldPosition, true, 0);
+            middleBody = middle.getUniqueId();
+            middleTip = middle.getPlot().getCenterBlock();
+            setChanged();
+        }
+        middleWait = 0;
+        BoomSectionBody.claim(serverLevel, middleTip, boom.facing(), worldPosition);
+        BoomSectionBody.updateInside(serverLevel, middleTip, boom.facing(), out, 0);
+        middleJoint = BoomSectionBody.join(serverLevel, own, middle, middleTip, boom, out);
+        return middleJoint != null && ensurePair(serverLevel);
+    }
+
+    /** The free joint between the middle and inner sections, made again when it is gone. */
+    private boolean ensurePair(ServerLevel serverLevel) {
+        if (pairJoint != null && pairJoint.isValid()) {
+            return true;
+        }
+        ServerSubLevel section = BoomSectionBody.body(serverLevel, sectionBody);
+        ServerSubLevel middle = BoomSectionBody.body(serverLevel, middleBody);
+        if (section == null || middle == null || sectionTip == null || middleTip == null) {
+            return true;
+        }
+        pairJoint = BoomSectionBody.pair(serverLevel, middle, middleTip, section, sectionTip);
+        return true;
+    }
+
+    /** Moves a Triple boom's middle section to where it is now. */
+    private void slideMiddle(ServerLevel serverLevel, @Nullable ServerSubLevel own, BoomGroup.Boom boom) {
+        if (middleJoint == null || !middleJoint.isValid() || middleTip == null) {
+            return;
+        }
+        float out = middleOut(offset, length);
+        BoomSectionBody.slide(serverLevel, middleJoint, own, BoomSectionBody.body(serverLevel, middleBody), boom, out);
+        BoomSectionBody.updateInside(serverLevel, middleTip, boom.facing(), out, 0);
     }
 
     // ------------------------------------------- the shaft on to a section that is its own body
@@ -779,15 +994,37 @@ public class TelescopicBoomBlockEntity extends KineticBlockEntity implements ICo
         if (level instanceof ServerLevel serverLevel && tip != null) {
             BoomSectionBody.clear(serverLevel, BoomSectionBody.body(serverLevel, body), tip, facing());
         }
+        if (pairJoint != null && pairJoint.isValid()) {
+            pairJoint.remove();
+        }
+        pairJoint = null;
+        GenericConstraintHandle middleHandle = middleJoint;
+        UUID middle = middleBody;
+        BlockPos middleAt = middleTip;
+        middleJoint = null;
+        middleBody = null;
+        middleTip = null;
+        if (middleHandle != null && middleHandle.isValid()) {
+            middleHandle.remove();
+        }
+        if (level instanceof ServerLevel serverLevel && middleAt != null) {
+            BoomSectionBody.clear(serverLevel, BoomSectionBody.body(serverLevel, middle), middleAt, facing());
+        }
     }
 
     @Override
     public Iterable<SubLevel> sable$getLoadingDependencies() {
         if (level instanceof ServerLevel serverLevel) {
+            java.util.List<SubLevel> bodies = new java.util.ArrayList<>(2);
             ServerSubLevel section = BoomSectionBody.body(serverLevel, sectionBody);
             if (section != null) {
-                return List.of(section);
+                bodies.add(section);
             }
+            ServerSubLevel middle = BoomSectionBody.body(serverLevel, middleBody);
+            if (middle != null) {
+                bodies.add(middle);
+            }
+            return bodies;
         }
         return List.of();
     }
@@ -805,6 +1042,14 @@ public class TelescopicBoomBlockEntity extends KineticBlockEntity implements ICo
             sectionJoint.remove();
         }
         sectionJoint = null;
+        if (middleJoint != null && middleJoint.isValid()) {
+            middleJoint.remove();
+        }
+        middleJoint = null;
+        if (pairJoint != null && pairJoint.isValid()) {
+            pairJoint.remove();
+        }
+        pairJoint = null;
     }
 
     /**
@@ -951,6 +1196,7 @@ public class TelescopicBoomBlockEntity extends KineticBlockEntity implements ICo
         tag.putFloat("Offset", offset);
         tag.putInt("Direction", lastDirection);
         tag.putBoolean("Blocked", blocked);
+        tag.putBoolean("Held", held);
         tag.putInt("Length", length);
         tag.putInt("Size", size);
         tag.putInt("ShaftCorner", shaftCorner);
@@ -964,6 +1210,10 @@ public class TelescopicBoomBlockEntity extends KineticBlockEntity implements ICo
             tag.putUUID("SectionBody", sectionBody);
             tag.put("SectionTip", NbtUtils.writeBlockPos(sectionTip));
         }
+        if (middleBody != null && middleTip != null) {
+            tag.putUUID("MiddleBody", middleBody);
+            tag.put("MiddleTip", NbtUtils.writeBlockPos(middleTip));
+        }
     }
 
     @Override
@@ -972,6 +1222,7 @@ public class TelescopicBoomBlockEntity extends KineticBlockEntity implements ICo
         float received = tag.getFloat("Offset");
         lastDirection = tag.contains("Direction") ? tag.getInt("Direction") : 1;
         blocked = tag.getBoolean("Blocked");
+        held = tag.getBoolean("Held");
         length = Math.max(1, tag.getInt("Length"));
         size = Mth.clamp(tag.getInt("Size"), 1, 2);
         shaftCorner = Mth.clamp(tag.getInt("ShaftCorner"), 0, 3);
@@ -979,6 +1230,8 @@ public class TelescopicBoomBlockEntity extends KineticBlockEntity implements ICo
         ponder = tag.getBoolean("Ponder");
         sectionBody = tag.hasUUID("SectionBody") ? tag.getUUID("SectionBody") : null;
         sectionTip = sectionBody != null ? NbtUtils.readBlockPos(tag, "SectionTip").orElse(null) : null;
+        middleBody = tag.hasUUID("MiddleBody") ? tag.getUUID("MiddleBody") : null;
+        middleTip = middleBody != null ? NbtUtils.readBlockPos(tag, "MiddleTip").orElse(null) : null;
         if (!clientPacket) {
             // Saved before booms were kept in their blocks: work it out on the first tick.
             needsRegroup = anchorOffset == null;

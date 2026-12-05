@@ -16,6 +16,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
@@ -81,6 +82,77 @@ public class TelescopicBoomRenderer implements BlockEntityRenderer<TelescopicBoo
     public TelescopicBoomRenderer(BlockEntityRendererProvider.Context context) {
     }
 
+    /**
+     * How far out to draw the section. When the section is its own physics body, it is drawn where
+     * that body really is this frame, measured along the boom (owner, 30 November 2026: the drawn
+     * section and the body's box were apart). Otherwise the boom's own offset.
+     */
+    private static float drawnOffset(TelescopicBoomBlockEntity boom, BoomGroup.Boom group, float partialTick) {
+        float own = boom.renderOffset(partialTick);
+        java.util.UUID id = boom.sectionBodyId();
+        BlockPos tip = boom.sectionTipPos();
+        Level level = boom.getLevel();
+        if (id == null || tip == null || level == null) {
+            return own;
+        }
+        dev.ryanhcode.sable.api.sublevel.SubLevelContainer container =
+            dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(level);
+        if (container == null || !(container.getSubLevel(id) instanceof dev.ryanhcode.sable.sublevel.ClientSubLevel section)
+            || section.isRemoved()) {
+            return own;
+        }
+        Vec3 tipWorld = section.renderPose(partialTick).transformPosition(Vec3.atCenterOf(tip));
+        Vec3 tipOnBoom = dev.ryanhcode.sable.Sable.HELPER.getContaining(boom) instanceof dev.ryanhcode.sable.sublevel.ClientSubLevel body
+            ? body.renderPose(partialTick).transformPositionInverse(tipWorld) : tipWorld;
+        Vec3 dir = Vec3.atLowerCornerOf(group.facing().getNormal());
+        double out = tipOnBoom.subtract(Vec3.atCenterOf(group.anchor())).dot(dir);
+        return (float) Math.max(0, Math.min(out, boom.range()));
+    }
+
+    /**
+     * A copy of the pose stack that draws a section where its physics body really is: the body's
+     * pose against the boom's own, applied on top of where the section would be drawn undisturbed
+     * (out along the boom). Without a body (Ponder, no section yet), a plain copy. The physics joint
+     * gives a little under load; the drawing now follows the body instead of the boom (owner,
+     * 5 December 2026: "drift off of the hitbox vs drawn").
+     */
+    private static PoseStack sectionPose(TelescopicBoomBlockEntity boom, BoomGroup.Boom group, PoseStack base,
+                                         @Nullable java.util.UUID id, @Nullable BlockPos tip, double out, float partialTick) {
+        PoseStack stack = new PoseStack();
+        stack.last().pose().set(base.last().pose());
+        stack.last().normal().set(base.last().normal());
+        Level level = boom.getLevel();
+        if (boom.isPonder() || id == null || tip == null || level == null) {
+            return stack;
+        }
+        dev.ryanhcode.sable.api.sublevel.SubLevelContainer container =
+            dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(level);
+        if (container == null || !(container.getSubLevel(id) instanceof dev.ryanhcode.sable.sublevel.ClientSubLevel section)
+            || section.isRemoved()) {
+            return stack;
+        }
+        dev.ryanhcode.sable.companion.math.Pose3dc sectionPose = section.renderPose(partialTick);
+        dev.ryanhcode.sable.companion.math.Pose3dc boomPose =
+            dev.ryanhcode.sable.Sable.HELPER.getContaining(boom) instanceof dev.ryanhcode.sable.sublevel.ClientSubLevel body
+                ? body.renderPose(partialTick) : null;
+        // Undisturbed, a point x on the boom's side is the section's point x - shift.
+        Vec3 shift = Vec3.atLowerCornerOf(group.anchor().subtract(tip)).add(Vec3.atLowerCornerOf(group.facing().getNormal()).scale(out));
+        org.joml.Quaterniond rotation = new org.joml.Quaterniond(sectionPose.orientation());
+        if (boomPose != null) {
+            rotation.premul(new org.joml.Quaterniond(boomPose.orientation()).conjugate());
+        }
+        java.util.function.Function<Vec3, Vec3> actual = x -> {
+            Vec3 world = sectionPose.transformPosition(x.subtract(shift));
+            return boomPose != null ? boomPose.transformPositionInverse(world) : world;
+        };
+        // In block-local coordinates (the stack sits at the boom's block): v -> t + R v.
+        Vec3 block = Vec3.atLowerCornerOf(boom.getBlockPos());
+        Vec3 t = actual.apply(block).subtract(block);
+        stack.translate(t.x, t.y, t.z);
+        stack.mulPose(new org.joml.Quaternionf(rotation));
+        return stack;
+    }
+
     @Override
     public void render(TelescopicBoomBlockEntity boom, float partialTick, PoseStack poseStack,
                        MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
@@ -116,7 +188,7 @@ public class TelescopicBoomRenderer implements BlockEntityRenderer<TelescopicBoo
         Vec3 across = Vec3.atLowerCornerOf(BoomGroup.right(facing).getNormal())
             .add(Vec3.atLowerCornerOf(BoomGroup.up(facing).getNormal()));
         // In a Ponder scene the boom does not tick: it slides as the scene tells it, by Ponder's clock.
-        float out = boom.isPonder() ? boom.ponderOffset(clock(level), partialTick) : boom.renderOffset(partialTick);
+        float out = boom.isPonder() ? boom.ponderOffset(clock(level), partialTick) : drawnOffset(boom, group, partialTick);
         Vec3 front = new Vec3(0.5, 0.5, 0.5).add(across.scale(0.5 * (s - 1))).add(dir.scale(0.5));
         Vec3 rear = front.subtract(dir.scale(length));
         Vec3 shaftOffset = Vec3.atLowerCornerOf(shaftFront.subtract(boom.getBlockPos()));
@@ -125,6 +197,16 @@ public class TelescopicBoomRenderer implements BlockEntityRenderer<TelescopicBoo
         HydraulicCylinderRenderer.Prism prism = new HydraulicCylinderRenderer.Prism(
             bufferSource.getBuffer(RenderType.entityCutoutNoCull(InventoryMenu.BLOCK_ATLAS)),
             poseStack.last(), dir, packedLight);
+        // The sections are drawn where their bodies are (see sectionPose).
+        PoseStack innerStack = sectionPose(boom, group, poseStack, boom.sectionBodyId(), boom.sectionTipPos(), out, partialTick);
+        PoseStack middleStack = sectionPose(boom, group, poseStack, boom.middleBodyId(), boom.middleTipPos(),
+            TelescopicBoomBlockEntity.middleOut(out, length), partialTick);
+        HydraulicCylinderRenderer.Prism innerPrism = new HydraulicCylinderRenderer.Prism(
+            bufferSource.getBuffer(RenderType.entityCutoutNoCull(InventoryMenu.BLOCK_ATLAS)),
+            innerStack.last(), dir, packedLight);
+        HydraulicCylinderRenderer.Prism middlePrism = new HydraulicCylinderRenderer.Prism(
+            bufferSource.getBuffer(RenderType.entityCutoutNoCull(InventoryMenu.BLOCK_ATLAS)),
+            middleStack.last(), dir, packedLight);
         // The base materials (use-plated-textures): the sections in Brass Plating, or Brass Plating
         // of the boom's paint (owner, 22 November 2026); collars, head and the head's socket in dark
         // steel. Drawn at any size, so the 2 x 2 boom needs nothing of its own: the frame stays 2
@@ -154,9 +236,9 @@ public class TelescopicBoomRenderer implements BlockEntityRenderer<TelescopicBoo
             float middleBack = Math.min(middleFront - (length - head), outerFront - overlap);
             innerBack = Math.min(innerFront - (length - 4 * PX * s), middleFront - overlap);
             // The middle section, with a dark collar at its front like the outer one.
-            prism.plated(at(front, dir, middleBack), at(front, dir, middleFront - collarLength), middleHalf, brass,
+            middlePrism.plated(at(front, dir, middleBack), at(front, dir, middleFront - collarLength), middleHalf, brass,
                 PLAIN, false, false, false);
-            prism.plated(at(front, dir, middleFront - collarLength), at(front, dir, middleFront), middleHalf,
+            middlePrism.plated(at(front, dir, middleFront - collarLength), at(front, dir, middleFront), middleHalf,
                 steel, PLAIN, false, true, false);
         } else {
             outerFront = -head;
@@ -176,18 +258,18 @@ public class TelescopicBoomRenderer implements BlockEntityRenderer<TelescopicBoo
         prism.plated(at(front, dir, outerFront - collarLength), at(front, dir, outerFront), outerHalf,
             steel, PLAIN, false, true, false);
         // The inner section, with a dark collar just behind the head (seen when it is out).
-        prism.plated(at(front, dir, innerBack), at(front, dir, innerFront - collarLength), innerHalf, brass,
+        innerPrism.plated(at(front, dir, innerBack), at(front, dir, innerFront - collarLength), innerHalf, brass,
             PLAIN, false, false, false);
-        prism.plated(at(front, dir, innerFront - collarLength), at(front, dir, innerFront), innerHalf,
+        innerPrism.plated(at(front, dir, innerFront - collarLength), at(front, dir, innerFront), innerHalf,
             steel, PLAIN, false, false, false);
         // The head: dark steel; on the triple boom its sides in hazard stripes (a pattern, so a
         // texture of its own), to tell it from the double. Its back face framed dark steel.
         if (boom.sections() >= 3) {
-            prism.draw(at(front, dir, innerFront), at(front, dir, headFront), outerHalf,
+            innerPrism.draw(at(front, dir, innerFront), at(front, dir, headFront), outerHalf,
                 sprite("boom_head_hazard_" + 16 * s), hole, PLAIN, false, false);
-            prism.plateCap(at(front, dir, innerFront), outerHalf, steel, dir.scale(-1), PLAIN);
+            innerPrism.plateCap(at(front, dir, innerFront), outerHalf, steel, dir.scale(-1), PLAIN);
         } else {
-            prism.plated(at(front, dir, innerFront), at(front, dir, headFront), outerHalf, steel, PLAIN,
+            innerPrism.plated(at(front, dir, innerFront), at(front, dir, headFront), outerHalf, steel, PLAIN,
                 true, false, false);
         }
         // Slide pads at each section's mouth, where the next section slides out. Only with room in
@@ -198,14 +280,14 @@ public class TelescopicBoomRenderer implements BlockEntityRenderer<TelescopicBoo
             pads(prism, at(front, dir, outerFront), outerHalf, middleHalf, s, hole);
         }
         if (!Float.isNaN(middleMouth) && middleMouth + padOut <= innerFront + 1.0E-4F) {
-            pads(prism, at(front, dir, middleMouth), middleHalf, INNER_HALF * s, s, hole);
+            pads(middlePrism, at(front, dir, middleMouth), middleHalf, INNER_HALF * s, s, hole);
         }
 
         // The two ends: a framed socket with the shaft end in it (2 wide: in the shaft's column only).
         Vec3 rearSocket = shaftFrontFace.subtract(dir.scale(length));
         Vec3 headSocket = at(shaftFrontFace, dir, headFront);
         prism.socketFace(rear, outerHalf, rearSocket, -1, brass, RIM, OPENING, SOCKET_DEPTH, hole, PLAIN);
-        prism.socketFace(at(front, dir, headFront), outerHalf, headSocket, 1, steel, RIM, OPENING, SOCKET_DEPTH,
+        innerPrism.socketFace(at(front, dir, headFront), outerHalf, headSocket, 1, steel, RIM, OPENING, SOCKET_DEPTH,
             hole, PLAIN);
 
         // The tip's shaft turns only while the rotation passes through to it.
@@ -214,7 +296,7 @@ public class TelescopicBoomRenderer implements BlockEntityRenderer<TelescopicBoo
         BlockState rearState = level.getBlockState(shaftRear);
         boolean turning = rearState.getBlock() instanceof TelescopicBoomBlock
             && rearState.getValue(TelescopicBoomBlock.THROUGH) && rearState.getValue(TelescopicBoomBlock.SHAFT);
-        shaftEnd(shaftBlock, facing, shaftOffset.add(dir.scale(out)), turning, poseStack, bufferSource, packedLight);
+        shaftEnd(shaftBlock, facing, shaftOffset.add(dir.scale(out)), turning, innerStack, bufferSource, packedLight);
     }
 
     /**

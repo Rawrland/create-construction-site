@@ -24,7 +24,9 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import dev.ryanhcode.sable.api.block.BlockSubLevelCollisionShape;
 
 /**
  * The part of a telescopic boom that is out, while the boom stands still (add-telescopic-boom).
@@ -41,10 +43,27 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * SIZE is the section showing in this block: 12 or 14 pixels across, or 16 (a full block) on a
  * 2 x 2 boom. (13 and 15 are left from earlier widths.)
  */
-public class BoomExtensionBlock extends DirectionalKineticBlock implements EntityBlock {
+public class BoomExtensionBlock extends DirectionalKineticBlock implements EntityBlock, BlockSubLevelCollisionShape {
 
     public static final IntegerProperty SIZE = IntegerProperty.create("size", 12, 16);
     public static final BooleanProperty SHAFT = TelescopicBoomBlock.SHAFT;
+    /**
+     * In a section that is its own physics body: this block is (partly) still inside the boom. It
+     * then has no physics collision, so the section does not rub on its own boom (owner, 30 November
+     * 2026: the section lagged behind while retracting). It keeps its weight and you can still
+     * stand on it.
+     */
+    public static final BooleanProperty INSIDE = BooleanProperty.create("inside");
+    /**
+     * The front block of a section's tip (not of a Triple boom's middle section). Its outline sticks
+     * out a hair at the front, so a click on a front face shared with the middle section always hits
+     * the tip, and what is placed there joins the tip (owner, 30 November 2026: "a gamble to which
+     * physics object they are added").
+     */
+    public static final BooleanProperty TIP = BooleanProperty.create("tip");
+    private static final double AIM = 0.01;
+    /** Tip outlines by facing and size. */
+    private static final VoxelShape[][] TIP_SHAPES = new VoxelShape[6][5];
 
     /** Shapes by axis (x, y, z) and size (12 to 16). */
     private static final VoxelShape[][] SHAPES = new VoxelShape[3][5];
@@ -56,6 +75,19 @@ public class BoomExtensionBlock extends DirectionalKineticBlock implements Entit
             SHAPES[0][size - 12] = Block.box(0, lo, lo, 16, hi, hi);
             SHAPES[1][size - 12] = Block.box(lo, 0, lo, hi, 16, hi);
             SHAPES[2][size - 12] = Block.box(lo, lo, 0, hi, hi, 16);
+            for (Direction facing : Direction.values()) {
+                double[] min = {lo / 16, lo / 16, lo / 16};
+                double[] max = {hi / 16, hi / 16, hi / 16};
+                int axis = facing.getAxis().ordinal();
+                min[axis] = 0;
+                max[axis] = 1;
+                if (facing.getAxisDirection() == Direction.AxisDirection.POSITIVE) {
+                    max[axis] += AIM;
+                } else {
+                    min[axis] -= AIM;
+                }
+                TIP_SHAPES[facing.ordinal()][size - 12] = Shapes.box(min[0], min[1], min[2], max[0], max[1], max[2]);
+            }
         }
     }
 
@@ -64,18 +96,34 @@ public class BoomExtensionBlock extends DirectionalKineticBlock implements Entit
 
     public BoomExtensionBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(SIZE, 14).setValue(SHAFT, true));
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(SIZE, 14).setValue(SHAFT, true).setValue(INSIDE, false).setValue(TIP, false));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         super.createBlockStateDefinition(builder);
-        builder.add(SIZE, SHAFT);
+        builder.add(SIZE, SHAFT, INSIDE, TIP);
     }
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        if (state.getValue(TIP)) {
+            return TIP_SHAPES[state.getValue(FACING).ordinal()][state.getValue(SIZE) - 12];
+        }
         return SHAPES[state.getValue(FACING).getAxis().ordinal()][state.getValue(SIZE) - 12];
+    }
+
+    /** What you bump into: the section itself, without the tip's aiming hair. */
+    @Override
+    protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return SHAPES[state.getValue(FACING).getAxis().ordinal()][state.getValue(SIZE) - 12];
+    }
+
+    /** Physics shape (Create Aeronautics): none while inside the boom. */
+    @Override
+    public VoxelShape getSubLevelCollisionShape(BlockGetter level, BlockState state) {
+        return state.getValue(INSIDE) ? Shapes.empty()
+            : SHAPES[state.getValue(FACING).getAxis().ordinal()][state.getValue(SIZE) - 12];
     }
 
     /** Drawn by the boom's front block. */

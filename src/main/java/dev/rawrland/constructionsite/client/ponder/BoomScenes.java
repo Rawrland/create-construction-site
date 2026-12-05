@@ -112,7 +112,9 @@ final class BoomScenes {
         scene.world().setKineticSpeed(boom, 0);
         glide(scene, front, 2.0F, 20);
         scene.world().moveSection(carried, util.vector().of(-0.5, 0, 0), 20);
-        scene.idle(25);
+        // The first text shows 60 ticks: wait them out before the next (owner, 5 December 2026: two
+        // texts overlapped for a moment).
+        scene.idle(35);
         scene.overlay().showText(80)
             .text("When the rotation stops, it goes on to the next whole block and stops there")
             .pointAt(util.vector().topOf(3, 1, 4))
