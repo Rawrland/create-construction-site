@@ -4,9 +4,12 @@ import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import com.simibubi.create.foundation.utility.CreateLang;
+import com.simibubi.create.content.contraptions.Contraption;
+import net.createmod.catnip.animation.AnimationTickHolder;
 import dev.rawrland.constructionsite.content.material.DigCollapse;
 import dev.rawrland.constructionsite.content.material.FallingMaterialEntity;
 import dev.rawrland.constructionsite.content.tool.ContraptionTool;
+import dev.rawrland.constructionsite.content.tool.ContraptionToolHost;
 import dev.rawrland.constructionsite.content.tool.PushTracker;
 import dev.rawrland.constructionsite.content.tool.TipAngle;
 import dev.rawrland.constructionsite.content.tool.ToolHost;
@@ -24,10 +27,13 @@ import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Container;
 import net.minecraft.world.Containers;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.ShulkerBoxBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -118,6 +124,10 @@ public class ExcavatorBucketBlockEntity extends SmartBlockEntity
     private static final int RELEASE_INTERVAL_TICKS = 5;
     /** Released blocks appear this far in front of the block centre: in the middle of the next block. */
     private static final double RELEASE_DISTANCE = 1.0;
+    /** How many ticks a door bucket's door takes to swing fully open or closed. */
+    private static final int DOOR_SWING_TICKS = 4;
+    /** The door's angle is sent to players again once the tilt has changed by this much, in degrees. As the Dump Body. */
+    private static final float DOOR_ANGLE_SEND_STEP = 3.0F;
 
     // Catching: a bucket with room takes in falling material that reaches its open side.
 
@@ -132,6 +142,8 @@ public class ExcavatorBucketBlockEntity extends SmartBlockEntity
     private static final String GOGGLES_TITLE = "gui.goggles.create_construction_site.excavator_bucket.title";
     private static final String GOGGLES_FILL = "gui.goggles.create_construction_site.excavator_bucket.fill";
     private static final String GOGGLES_EMPTY = "gui.goggles.create_construction_site.excavator_bucket.empty";
+    private static final String GOGGLES_DOOR_UNLOCKED = "gui.goggles.create_construction_site.excavator_bucket.door_unlocked";
+    private static final String GOGGLES_DOOR_LOCKED = "gui.goggles.create_construction_site.excavator_bucket.door_locked";
 
     private static final String TAG_STORED_BLOCK = "StoredBlock";
     private static final String TAG_STORED_BLOCK_ENTITY = "StoredBlockEntity";
@@ -142,7 +154,9 @@ public class ExcavatorBucketBlockEntity extends SmartBlockEntity
     private static final String TAG_ANCHOR_Z = "AnchorZ";
     private static final String TAG_GROUP_HEIGHT = "GroupHeight";
     private static final String TAG_GROUP_WIDTH = "GroupWidth";
-    private static final String TAG_MOUNT = "Mount";
+    private static final String TAG_DOOR = "Door";
+    private static final String TAG_DOOR_OPEN = "DoorOpen";
+    private static final String TAG_DOOR_ANGLE = "DoorAngle";
     private static final String TAG_HOLD_UNTIL_LEVEL = "HoldUntilLevel";
 
     // ----------------------------------------------------------------- content
@@ -170,10 +184,24 @@ public class ExcavatorBucketBlockEntity extends SmartBlockEntity
     private int groupWidth = 1;
 
     /**
-     * Where the mounting ears are shown. A new bucket shows them on the back; the wrench moves or hides them.
-     * All blocks of a bucket hold the same value; the anchor's is the one drawn.
+     * True for a door bucket: a square box whose back is a door that opens when it is tipped back
+     * while a redstone signal releases its latch.
+     * A new bucket is a normal one; the wrench switches the whole bucket. All blocks of a bucket
+     * hold the same value. (Replaced the mount, owner, 6 December 2026.)
      */
-    private BucketMount mount = BucketMount.BACK;
+    private boolean door;
+
+    /** True while a door bucket's door is open. Only the anchor block's value counts; sent to players for the drawing. */
+    private boolean doorOpen;
+
+    /** How far the bucket is tipped back while its door is open, in degrees: the door hangs plumb, so it opens by this much. */
+    private float doorAngle;
+
+    /**
+     * Client only, not saved: animation time (Create's, which also runs in Ponder) at which the
+     * door last started to open or close. Drives the swing.
+     */
+    private float doorMovedAt = -1000.0F;
 
     /**
      * Set when the bucket digs while tipped downward. It then keeps its content
@@ -293,19 +321,118 @@ public class ExcavatorBucketBlockEntity extends SmartBlockEntity
         return BucketGroup.slice(getBlockPos(), getBlockState(), anchorOffset, groupHeight);
     }
 
-    public BucketMount getMount() {
-        return mount;
+    /** True for a door bucket. The anchor's value is the one that counts for the whole bucket. */
+    public boolean isDoorBucket() {
+        return door;
     }
 
-    /** Switches the whole bucket to the next mount position: back, none, top, back, ... */
-    public BucketMount cycleGroupMount() {
-        BucketMount next = mount.next();
+    /** Called by {@link BucketGroup} so that every block of a joined bucket has the same mode. */
+    public void setDoorBucket(boolean door) {
+        if (this.door == door) {
+            return;
+        }
+        this.door = door;
+        if (!door) {
+            doorOpen = false;
+        }
+        changed();
+    }
+
+    /** Switches the whole bucket between a normal bucket and a door bucket. Returns the new mode. */
+    public boolean toggleGroupDoor() {
+        ExcavatorBucketBlockEntity anchor = getAnchor();
+        boolean next = !(anchor != null ? anchor : this).door;
         for (ExcavatorBucketBlockEntity member : getGroupMembers()) {
-            member.mount = next;
+            member.door = next;
+            member.doorOpen = false;
             member.changed();
         }
         return next;
     }
+
+    /** True while this bucket's door is open (asked of the anchor block). */
+    public boolean isDoorOpen() {
+        return door && doorOpen;
+    }
+
+    /**
+     * How far the door is open for drawing, from 0 (closed) to 1 (open). The door swings over
+     * {@link #DOOR_SWING_TICKS} ticks after it starts to open or close. Asked of the anchor block.
+     */
+    public float getDoorSwing(float partialTick) {
+        if (!door || level == null) {
+            return 0.0F;
+        }
+        float moved = (AnimationTickHolder.getRenderTime(level) - doorMovedAt) / DOOR_SWING_TICKS;
+        float progress = Math.max(0.0F, Math.min(1.0F, moved));
+        return doorOpen ? progress : 1.0F - progress;
+    }
+
+    /**
+     * Opens or closes a door bucket's door, with the Dump Body's latch sound, and tells the
+     * players. While open, the angle follows the tilt, sent again every few degrees.
+     */
+    private void setDoorOpen(ServerLevel serverLevel, boolean open, float angle) {
+        boolean openChanged = open != doorOpen;
+        boolean angleChanged = open && Math.abs(angle - doorAngle) >= DOOR_ANGLE_SEND_STEP;
+        if (!openChanged && !angleChanged) {
+            return;
+        }
+        if (openChanged) {
+            Vec3 where = toWorld(getBlockPos().getCenter());
+            serverLevel.playSound(null, BlockPos.containing(where),
+                open ? SoundEvents.IRON_DOOR_OPEN : SoundEvents.IRON_DOOR_CLOSE, SoundSource.BLOCKS, 0.8F, 0.7F);
+            releaseCooldown = 0;
+        }
+        doorOpen = open;
+        doorAngle = open ? angle : 0.0F;
+        changed();
+    }
+
+    /**
+     * True while the door's latch is released: a block of the bucket gets a redstone signal, from
+     * any side (owner, 6 December 2026: "it should require redstone", also on Create's own contraptions).
+     *
+     * In a level (the normal world, a Create Aeronautics vehicle) that is the usual neighbour signal.
+     * On Create's own contraptions moved blocks are out of the world, so two things count there:
+     * a signal from a block moving on the same contraption next to the bucket (a block of redstone,
+     * a lever as it was switched when the contraption was put together), and a signal in the world
+     * next to where a bucket block is right now (a trip, for example at the spot where it dumps).
+     */
+    private boolean isDoorUnlatched() {
+        if (host instanceof ContraptionToolHost contraptionHost) {
+            Contraption contraption = contraptionHost.contraption();
+            if (contraption.entity == null) {
+                return false;
+            }
+            // Create builds this view of the contraption's own blocks from the entity's level.
+            Level contraptionLevel = contraption.getContraptionWorld();
+            Level world = contraption.entity.level();
+            for (ExcavatorBucketBlockEntity member : getGroupMembers()) {
+                BlockPos local = member.getBlockPos();
+                if (contraptionLevel != null && contraptionLevel.hasNeighborSignal(local)) {
+                    return true;
+                }
+                BlockPos worldPos = BlockPos.containing(contraptionHost.toWorld(local.getCenter()));
+                if (world.isLoaded(worldPos) && world.hasNeighborSignal(worldPos)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        for (ExcavatorBucketBlockEntity member : getGroupMembers()) {
+            if (member.level != null && member.level.hasNeighborSignal(member.getBlockPos())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** How far the door hangs open when fully swung, in degrees: the bucket's backward tilt. Asked of the anchor block. */
+    public float getDoorAngle() {
+        return doorAngle;
+    }
+
 
     /** The anchor block's block entity: the one block that acts for the whole bucket. This one for a single bucket. */
     @Nullable
@@ -496,6 +623,15 @@ public class ExcavatorBucketBlockEntity extends SmartBlockEntity
             .add(Component.translatable(GOGGLES_FILL, total, getGroupCapacity()))
             .style(ChatFormatting.GRAY)
             .forGoggles(tooltip);
+        ExcavatorBucketBlockEntity anchor = getAnchor();
+        if (anchor != null && anchor.isDoorBucket()) {
+            // Whether a redstone signal releases the latch right now (owner: "locked" or "unlocked").
+            boolean unlocked = anchor.isDoorUnlatched();
+            CreateLang.builder()
+                .add(Component.translatable(unlocked ? GOGGLES_DOOR_UNLOCKED : GOGGLES_DOOR_LOCKED))
+                .style(unlocked ? ChatFormatting.GOLD : ChatFormatting.GRAY)
+                .forGoggles(tooltip);
+        }
 
         if (content.isEmpty()) {
             CreateLang.builder()
@@ -580,14 +716,35 @@ public class ExcavatorBucketBlockEntity extends SmartBlockEntity
         double downward = -openSideDirection.y;
         boolean tipped = downward > TIP_LIMIT;
 
-        // One block empties the whole bucket: the anchor.
+        // One block empties the whole bucket: the anchor. Like a Dump Body, a door bucket empties
+        // over whichever open side is low: its lip, as every bucket, or its door at the back.
         if (isAnchor()) {
-            tickEmptying(serverLevel, tipped, downward);
+            boolean throughDoor = false;
+            if (door) {
+                // As the Dump Body's tailgate: the door opens once the back points down far enough to
+                // empty a full bucket, and hangs open by the tilt (owner, 6 December 2026).
+                Vec3 worldBack = toWorld(localCentre.add(Vec3.atLowerCornerOf(facing.getOpposite().getNormal()).scale(0.5)));
+                double backDownward = -worldBack.subtract(worldCentre).normalize().y;
+                // A redstone signal releases the latch, as the trip on a mining shovel's dipper;
+                // without one the door stays locked however the bucket is tipped (owner, 6 December 2026).
+                throughDoor = backDownward >= TIP_LIMIT && isDoorUnlatched();
+                setDoorOpen(serverLevel, throughDoor,
+                    (float) Math.toDegrees(Math.asin(Math.max(-1.0, Math.min(1.0, backDownward)))));
+                if (throughDoor) {
+                    tickDoorEmptying(serverLevel, backDownward);
+                }
+            }
+            if (!throughDoor) {
+                tickEmptying(serverLevel, tipped, downward);
+            }
         }
 
         // A bucket that is emptying must not swallow what it just let go.
         // So it only catches while level, or while holding its load after digging tipped.
-        if (!tipped || isHoldingLoad()) {
+        // A door bucket must not swallow what it lets go through its door either.
+        ExcavatorBucketBlockEntity anchorNow = getAnchor();
+        boolean doorOpenNow = anchorNow != null && anchorNow.isDoorOpen();
+        if (!doorOpenNow && (!tipped || isHoldingLoad())) {
             Vec3 localFaceCentre = localCentre.add(Vec3.atLowerCornerOf(facing.getNormal()).scale(0.5));
             catchFallingMaterial(serverLevel, toWorld(localFaceCentre));
         }
@@ -683,6 +840,68 @@ public class ExcavatorBucketBlockEntity extends SmartBlockEntity
         int next = 0;
         for (List<Vec3> points : columns.values()) {
             // Stop when the bucket is empty, or no longer tipped steeply enough for what is left in it.
+            if (next >= filled.size() || !isSteepEnough(downward, filled.size() - next, capacity)) {
+                break;
+            }
+            points.sort(Comparator.comparingDouble((Vec3 point) -> point.y));
+            for (Vec3 point : points) {
+                BlockPos place = BlockPos.containing(point);
+                if (isFreeForRelease(serverLevel, place)) {
+                    filled.get(next).releaseContent(serverLevel, place);
+                    next++;
+                    break;
+                }
+            }
+        }
+    }
+
+    /**
+     * Runs on the anchor of a door bucket while its door is open. It lets blocks go as a bucket
+     * tipped over its lip does: one per column every quarter second, the block picked up last
+     * first, the emptier the steeper. They appear behind the back face.
+     */
+    private void tickDoorEmptying(ServerLevel serverLevel, double downward) {
+        if (releaseCooldown > 0) {
+            releaseCooldown--;
+            return;
+        }
+        releaseCooldown = RELEASE_INTERVAL_TICKS - 1;
+
+        List<ExcavatorBucketBlockEntity> members = getGroupMembers();
+        List<ExcavatorBucketBlockEntity> filled = new ArrayList<>();
+        for (ExcavatorBucketBlockEntity member : members) {
+            if (!member.isEmpty()) {
+                filled.add(member);
+            }
+        }
+        if (filled.isEmpty()) {
+            return;
+        }
+        filled.sort(Comparator.comparingLong(ExcavatorBucketBlockEntity::getPickedUpAt).reversed());
+
+        // The back layer: the blocks farthest from the open side. For a 1 deep bucket the same as the front.
+        Direction facing = getBlockState().getValue(ExcavatorBucketBlock.FACING);
+        Direction right = BucketGroup.axes(getBlockState()).right();
+        int backLayer = Integer.MAX_VALUE;
+        for (ExcavatorBucketBlockEntity member : members) {
+            backLayer = Math.min(backLayer, BucketGroup.along(member.getBlockPos().subtract(getBlockPos()), facing));
+        }
+        Vec3 backward = Vec3.atLowerCornerOf(facing.getOpposite().getNormal()).scale(RELEASE_DISTANCE);
+        Map<Integer, List<Vec3>> columns = new TreeMap<>();
+        for (ExcavatorBucketBlockEntity member : members) {
+            BlockPos offset = member.getBlockPos().subtract(getBlockPos());
+            if (BucketGroup.along(offset, facing) != backLayer) {
+                continue;
+            }
+            int column = BucketGroup.along(offset, right);
+            Vec3 worldPoint = toWorld(member.getBlockPos().getCenter().add(backward));
+            columns.computeIfAbsent(column, key -> new ArrayList<>()).add(worldPoint);
+        }
+
+        int capacity = getGroupCapacity();
+        int next = 0;
+        for (List<Vec3> points : columns.values()) {
+            // As over the lip: the emptier the bucket, the steeper it has to be tipped back.
             if (next >= filled.size() || !isSteepEnough(downward, filled.size() - next, capacity)) {
                 break;
             }
@@ -932,7 +1151,9 @@ public class ExcavatorBucketBlockEntity extends SmartBlockEntity
         tag.putInt(TAG_ANCHOR_Z, anchorOffset.getZ());
         tag.putInt(TAG_GROUP_HEIGHT, groupHeight);
         tag.putInt(TAG_GROUP_WIDTH, groupWidth);
-        tag.putInt(TAG_MOUNT, mount.ordinal());
+        tag.putBoolean(TAG_DOOR, door);
+        tag.putBoolean(TAG_DOOR_OPEN, doorOpen);
+        tag.putFloat(TAG_DOOR_ANGLE, doorAngle);
         tag.putBoolean(TAG_HOLD_UNTIL_LEVEL, holdUntilLevel);
     }
 
@@ -957,7 +1178,17 @@ public class ExcavatorBucketBlockEntity extends SmartBlockEntity
         anchorOffset = new BlockPos(tag.getInt(TAG_ANCHOR_X), tag.getInt(TAG_ANCHOR_Y), tag.getInt(TAG_ANCHOR_Z));
         groupHeight = Math.max(1, tag.getInt(TAG_GROUP_HEIGHT));
         groupWidth = Math.max(1, tag.getInt(TAG_GROUP_WIDTH));
-        mount = BucketMount.byIndex(tag.getInt(TAG_MOUNT));
+        // A saved "Mount" from before 0.3 is simply not read: the mount is gone.
+        door = tag.getBoolean(TAG_DOOR);
+        boolean wasOpen = doorOpen;
+        doorOpen = door && tag.getBoolean(TAG_DOOR_OPEN);
+        doorAngle = doorOpen ? tag.getFloat(TAG_DOOR_ANGLE) : 0.0F;
+        if (wasOpen != doorOpen && level != null && level.isClientSide()) {
+            // Start the swing from where the door is now, if it was still moving.
+            float now = AnimationTickHolder.getRenderTime(level);
+            float sinceLast = now - doorMovedAt;
+            doorMovedAt = sinceLast < DOOR_SWING_TICKS ? now - (DOOR_SWING_TICKS - sinceLast) : now;
+        }
         holdUntilLevel = tag.getBoolean(TAG_HOLD_UNTIL_LEVEL);
         // Not saved: only ever in the data a Create contraption puts the block down with.
         if (tag.getBoolean(ContraptionTool.TAG_REGROUP_AFTER_MOVE)) {

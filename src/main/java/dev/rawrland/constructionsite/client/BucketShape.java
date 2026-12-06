@@ -32,7 +32,7 @@ final class BucketShape {
     static final float STEP_1_Y = 3.0F;
     /** Where the first step ends and the second goes up. Whole pixels, like STEP_1_Y. */
     static final float STEP_2_Z = 14.0F;
-    /** Height at which the straight back starts. The back mount sits above this. */
+    /** Height at which the straight back starts. */
     static final float BACK_START_Y = 5.0F;
     /** Where the back's outer face is. */
     static final float BACK_Z = 16.0F;
@@ -52,9 +52,13 @@ final class BucketShape {
      * pixels of a bucket of the given height. Below the first step the inside
      * ends at the first step, and so on.
      */
-    static float innerBackAt(float y, float height) {
+    static float innerBackAt(float y, float height, boolean square) {
         float s = height;
         float t = thickness(height);
+        if (square) {
+            // A door bucket is a square box: its inside reaches to the door at every height.
+            return BACK_Z * s - t;
+        }
         if (y < STEP_1_Y * s + t) {
             return STEP_1_Z * s - t;
         }

@@ -39,9 +39,20 @@ final class ToolSceneHelper {
         scene.world().modifyBlockEntityNBT(blocks, ExcavatorBucketBlockEntity.class, ToolSceneHelper::setSingle);
     }
 
-    /** Sets the bucket mount of every block in the selection: 0 top, 1 back, 2 none. */
-    static void setBucketMount(SceneBuilder scene, Selection blocks, int mount) {
-        scene.world().modifyBlockEntityNBT(blocks, ExcavatorBucketBlockEntity.class, tag -> tag.putInt("Mount", mount));
+    /** Makes every bucket block in the selection a door bucket, or a normal bucket again (door closed). */
+    static void setDoorBucket(SceneBuilder scene, Selection blocks, boolean door) {
+        scene.world().modifyBlockEntityNBT(blocks, ExcavatorBucketBlockEntity.class, tag -> {
+            tag.putBoolean("Door", door);
+            tag.putBoolean("DoorOpen", false);
+        });
+    }
+
+    /** Opens the door of the door bucket blocks in the selection by the given angle in degrees, or closes it (0). */
+    static void setDoorOpen(SceneBuilder scene, Selection blocks, float degrees) {
+        scene.world().modifyBlockEntityNBT(blocks, ExcavatorBucketBlockEntity.class, tag -> {
+            tag.putBoolean("DoorOpen", degrees > 0.0F);
+            tag.putFloat("DoorAngle", degrees);
+        });
     }
 
     /**

@@ -171,15 +171,15 @@ public class ExcavatorBucketBlock extends Block implements IBE<ExcavatorBucketBl
     // ------------------------------------------------------------ Create's wrench
 
     /**
-     * Wrench, right-click: moves the bucket's mounting ears to the next position:
-     * on top, on the back, none. Works on single and joined buckets alike.
+     * Wrench, right-click: switches the whole bucket between a normal bucket and a
+     * door bucket. Works on single and joined buckets alike.
      */
     @Override
     public InteractionResult onWrenched(BlockState state, UseOnContext context) {
         Level level = context.getLevel();
         BlockPos pos = context.getClickedPos();
         if (!level.isClientSide && level.getBlockEntity(pos) instanceof ExcavatorBucketBlockEntity bucket) {
-            bucket.cycleGroupMount();
+            bucket.toggleGroupDoor();
             IWrenchable.playRotateSound(level, pos);
         }
         return InteractionResult.SUCCESS;

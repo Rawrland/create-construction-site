@@ -63,8 +63,9 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.HAZARD_PLATE_RED_WHITE.get());
                 output.accept(ModItems.CORRUGATED_SHEETS.bare().get());
 
-                // 4. The coloured versions, grouped by block (all buckets, all blades, ...), each
-                //    group in the colour order of the painted lists (index 0 is the bare one).
+                // 4. The coloured versions, grouped by block, in the colour order of the painted lists
+                //    (index 0 is the bare one). Only in the creative search: in the tab, right-click a
+                //    bare one for its colours (CreativeColourPicker; owner, 5 December 2026).
                 colours(output, ModItems.EXCAVATOR_BUCKETS);
                 colours(output, ModItems.BULLDOZER_BLADES);
                 colours(output, ModItems.DUMP_BODIES);
@@ -75,19 +76,19 @@ public final class ModCreativeTabs {
                 colours(output, ModItems.CRANE_HOOKS);
                 colours(output, ModItems.AUTO_HOOKS);
                 for (int i = 1; i < ModItems.BRASS_PLATING.all().size(); i++) {
-                    output.accept(ModItems.BRASS_PLATING.all().get(i).get());
-                    output.accept(ModItems.BRASS_PLATING_STAIRS.all().get(i).get());
-                    output.accept(ModItems.BRASS_PLATING_SLABS.all().get(i).get());
+                    output.accept(ModItems.BRASS_PLATING.all().get(i).get(), CreativeModeTab.TabVisibility.SEARCH_TAB_ONLY);
+                    output.accept(ModItems.BRASS_PLATING_STAIRS.all().get(i).get(), CreativeModeTab.TabVisibility.SEARCH_TAB_ONLY);
+                    output.accept(ModItems.BRASS_PLATING_SLABS.all().get(i).get(), CreativeModeTab.TabVisibility.SEARCH_TAB_ONLY);
                 }
                 colours(output, ModItems.CORRUGATED_SHEETS);
             })
             .build()
     );
 
-    /** The coloured versions of a painted item, without the bare one (shown with the bare blocks). */
+    /** The coloured versions of a painted item, without the bare one, for the creative search only. */
     private static void colours(CreativeModeTab.Output output, PaintedItems<?> painted) {
         for (int i = 1; i < painted.all().size(); i++) {
-            output.accept(painted.all().get(i).get());
+            output.accept(painted.all().get(i).get(), CreativeModeTab.TabVisibility.SEARCH_TAB_ONLY);
         }
     }
 

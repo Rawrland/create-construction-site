@@ -4,7 +4,9 @@
   "package": "dev.rawrland.constructionsite.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
-    "PonderUIMixin"
+    "PonderUIMixin",
+    "ContainerTooltipMixin",
+    "ContainerScreenAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

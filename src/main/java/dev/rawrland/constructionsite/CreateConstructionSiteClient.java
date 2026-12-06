@@ -33,6 +33,9 @@ public class CreateConstructionSiteClient {
     public CreateConstructionSiteClient(IEventBus modEventBus, ModContainer container) {
         // Lets players open this mod's config from the Mods screen.
         container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
+        // Each player's own options (the colour picker's mouse button).
+        container.registerConfig(net.neoforged.fml.config.ModConfig.Type.CLIENT,
+            dev.rawrland.constructionsite.client.ClientConfig.SPEC);
 
         modEventBus.addListener(CreateConstructionSiteClient::registerRenderers);
         modEventBus.addListener(CreateConstructionSiteClient::clientSetup);
@@ -45,6 +48,29 @@ public class CreateConstructionSiteClient {
             dev.rawrland.constructionsite.client.OperatorConsoleControls::onClientTick);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
             dev.rawrland.constructionsite.client.OperatorConsoleControls::onScroll);
+
+        // The creative colour picker: right-click a painted item in the creative tab for its colours.
+        // It takes clicks and scrolling before other mods (JEI, EMI) and draws after them, on top.
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST,
+            dev.rawrland.constructionsite.client.CreativeColourPicker::onMouseClick);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST,
+            dev.rawrland.constructionsite.client.CreativeColourPicker::onMouseClickLate);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST,
+            dev.rawrland.constructionsite.client.CreativeColourPicker::onKeyLate);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST,
+            dev.rawrland.constructionsite.client.CreativeColourPicker::onMouseRelease);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST,
+            dev.rawrland.constructionsite.client.CreativeColourPicker::onScroll);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
+            dev.rawrland.constructionsite.client.CreativeColourPicker::onClose);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST,
+            dev.rawrland.constructionsite.client.CreativeColourPicker::onRender);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST,
+            dev.rawrland.constructionsite.client.CreativeColourPicker::onTooltipRender);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
+            dev.rawrland.constructionsite.client.CreativeColourPicker::onTooltip);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
+            dev.rawrland.constructionsite.client.CreativeColourPicker::onForeground);
 
         // Create's connected textures for the Painted Metal Blocks: one frame around a whole wall.
         MetalBlockTextures.register();

@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+### New
+- **Creative colour picker:** the creative tab now only shows the bare tools and plating; a small white plus marks the ones that come in colours. Right-click one to pick it in any of its 16 colours from a small palette; it closes when the mouse leaves it.
+  - Click for one, Shift-click or middle-click for a full stack, or press 1–9 to put a full stack into the hotbar.
+  - JEI, EMI and Ponder see the colour under the mouse, so recipes (R), uses (U), bookmarks and W work right in the palette.
+  - The mouse button can be changed in the client config (right, left or middle). The colours can still be found through the creative search.
+- **Door bucket:** the Wrench now switches an Excavator Bucket between the normal bucket and a square door bucket, like a mining shovel's dipper. While one of its blocks gets a redstone signal (a Redstone Link next to it works on vehicles; on Create's own contraptions, a block of redstone moving with it, or a signal in the world where the bucket is), its latch is released: tip it back and its door swings open like a Dump Body's tailgate, hanging plumb; the load streams out behind it and lands as a heap, and the emptier it is, the further you have to tip it. Tipped forward, it still empties over its lip like any bucket. New Ponder scene "Door Bucket".
+
+### Changes
+- **Excavator Bucket:** the mounting ears and pin are gone, and with them the Wrench's three mount positions. Buckets in existing worlds load as plain normal buckets.
+
+### Fixes
+- The Telescopic Boom no longer writes a test line to the log each time it starts moving.
+
 ## 0.2.0 — Retexture and Crane
 
 **Create Aeronautics is now required** (with Simulated and Sable). Worlds from 0.1 open normally once it is installed.
@@ -7,8 +22,10 @@
 ### Crane
 - **Telescopic Boom**, Double and Triple: boom blocks in a row join into one boom (up to 12 long, or 2 × 2 and up to 20 long). It extends out of itself like a Mechanical Piston: the Double to twice its length, the Triple to three times, one stage after the other.
   - Driven by rotation into its back. Redstone on the rearmost block passes the rotation through to the tip instead, like a Clutch.
-  - The moving section is a Create Aeronautics physics body that slides in and out of the boom, in the world and on vehicles alike. When the boom sets off, the blocks in front of its tip join the section with everything stuck to them (Super Glue, slime, attached blocks), and ride out and back with it, like on a Sticky Mechanical Piston. A Rope Winch, Rope Connector or hook there keeps its rope.
-  - Each section is its own body (a Triple boom has two), so all of it can be stood on and hit. Blocks it meets on the way are not pushed. Breaking a section or the boom pulls it in and drops whatever was on the tip.
+  - Its moving sections are Create Aeronautics physics bodies, in the world and on vehicles alike (a Triple boom has two). You can stand on them, and they collide with everything around.
+  - Like a Sticky Mechanical Piston, it carries the blocks in front of its tip out and back, with everything glued or attached to them (Super Glue, Honey Glue, slime). A Rope Winch, Rope Connector or hook there keeps its rope.
+  - It stops when something is in its way, instead of pushing it (on a vehicle, pressing hard into the ground moves the vehicle; on a frozen vehicle the tip can push into the ground).
+  - Breaking it pulls it in and drops whatever was on its tip.
   - The wrench moves the shaft on a 2 × 2 boom; placing a boom on the end of a 2 × 2 boom adds a whole slice, and the wrench while sneaking takes one off.
   - Bare and in 16 colours; works on contraptions and on Create Aeronautics vehicles.
 - **Release Hook**, **Crane Hook** and **Lifting Eye**: the hooks hang on a Create Aeronautics rope. While a hook gets a redstone signal, it catches a Lifting Eye on a load; when the signal goes off, it lets go and the load drops. Each hook has its own Redstone Link channel (two slots in the recess of one cheek, on a red and a blue pad like a Redstone Link's), so one Redstone Link in the cab is enough; redstone right next to the hook works too. A hook works in its own physics body on a rope, fixed to a Gantry or another moving Create contraption, or as a plain block.
@@ -28,6 +45,9 @@
 - Blocks with a Ponder scene no longer have a Shift tooltip; hold W over the item instead.
 - The Ponder index has three groups: Construction Tools, Earthmoving, and Cranes & Hydraulics.
 - Pondering a painted block opens the bare block's scenes, with its groups.
+
+### Thanks
+- Thanks to Tartarusgamer for his help with the updated Brass Plating textures.
 
 ## 0.1.1
 

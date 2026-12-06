@@ -22,10 +22,6 @@ import net.minecraft.world.level.block.Blocks;
  */
 final class BucketScenes {
 
-    private static final int MOUNT_TOP = 0;
-    private static final int MOUNT_BACK = 1;
-    private static final int MOUNT_NONE = 2;
-
     /** The three buckets of the sizes scene: front x, height, and how many blocks each grows on each side. */
     private static final int[][] BUCKETS = {
         {1, 1, 1},
@@ -41,7 +37,7 @@ final class BucketScenes {
     /**
      * First a single bucket on its own. Then a 2 and a 3 high bucket behind it. Each starts one block wide and
      * grows a block on each side at a time until it is as wide as it can be (3, 5, 7).
-     * Then the wrench on the biggest one: the mount. (Picking up a slice is not shown, owner, 27 October 2026.)
+     * Then the wrench on the biggest one: door bucket and back. (Picking up a slice is not shown, owner, 27 October 2026.)
      */
     static void sizes(SceneBuilder scene, SceneBuildingUtil util) {
         scene.title("excavator_bucket_sizes", "Sizes and the Wrench");
@@ -113,23 +109,23 @@ final class BucketScenes {
             .attachKeyFrame();
         scene.idle(100);
 
-        // The wrench moves the mount of the biggest bucket. It sits on the back, so turn the view round.
+        // The wrench makes the biggest bucket a door bucket and back. The door is at the back, so turn the view round.
         Selection biggest = bucketBlocks(util, 6, 3, 3);
         BlockPos backMiddle = util.grid().at(8, 2, MIDDLE_Z);
         scene.rotateCameraY(180);
         scene.idle(25);
         scene.overlay().showText(80)
-            .text("Use a Wrench to move the mount: from the back, to hidden, to the top, and back again")
+            .text("Use a Wrench to switch between a normal bucket and a square door bucket")
             .pointAt(util.vector().blockSurface(backMiddle, Direction.EAST))
             .placeNearTarget()
             .attachKeyFrame();
         scene.idle(20);
-        for (int mount : new int[] {MOUNT_NONE, MOUNT_TOP, MOUNT_BACK}) {
+        for (boolean door : new boolean[] {true, false}) {
             scene.overlay().showControls(util.vector().blockSurface(backMiddle, Direction.EAST), Pointing.DOWN, 20)
                 .rightClick()
                 .withItem(AllItems.WRENCH.asStack());
             scene.idle(7);
-            ToolSceneHelper.setBucketMount(scene, biggest, mount);
+            ToolSceneHelper.setDoorBucket(scene, biggest, door);
             scene.idle(30);
         }
         scene.rotateCameraY(-180);
@@ -193,6 +189,105 @@ final class BucketScenes {
         // Back to level.
         scene.world().rotateSection(bucketLink, 0, 0, -45, 30);
         scene.idle(40);
+        scene.markAsFinished();
+    }
+
+    // -------------------------------------------------------------- door bucket
+
+    /**
+     * A full door bucket 1 high and 3 wide, held above the ground, tipping back about its back
+     * bottom edge. Its door stays latched until a block of redstone is put against its side; then it swings
+     * open, hanging plumb, and the load comes out behind the back, newest first, and lands as a
+     * heap; levelled again, the door shuts.
+     * Uses the emptying scene's structure, made a door bucket by the script.
+     */
+    static void door(SceneBuilder scene, SceneBuildingUtil util) {
+        scene.title("excavator_bucket_door", "Door Bucket");
+        scene.configureBasePlate(0, 0, 9);
+        scene.showBasePlate();
+        scene.idle(5);
+
+        Selection bucket = util.select().fromTo(4, 3, 3, 4, 3, 5);
+        ToolSceneHelper.setDoorBucket(scene, bucket, true);
+        ElementLink<WorldSectionElement> bucketLink = scene.world().showIndependentSection(bucket, Direction.DOWN);
+        // Tipped back about the back bottom edge, along the bucket's width.
+        scene.world().configureCenterOfRotation(bucketLink, util.vector().of(5, 3, 4.5));
+        // The door is on the back, so look at the bucket from behind.
+        scene.rotateCameraY(180);
+        scene.idle(30);
+
+        scene.overlay().showText(80)
+            .text("A Wrench turns an Excavator Bucket into a door bucket: a square box whose back is a door")
+            .pointAt(util.vector().blockSurface(util.grid().at(4, 3, 4), Direction.EAST))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(90);
+
+        // Tipped back without a signal, the latch holds the door shut.
+        scene.world().rotateSection(bucketLink, 0, 0, -20, 20);
+        scene.idle(25);
+        scene.overlay().showText(80)
+            .text("Tipped back, its door stays latched until one of its blocks gets a redstone signal")
+            .pointAt(util.vector().blockSurface(util.grid().at(4, 3, 4), Direction.EAST))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(90);
+
+        // A block of redstone against the side of the bucket releases the latch: the door swings open and
+        // the load starts to come out. Ponder only sets blocks inside the scene's bounds, which end at the
+        // bucket's height, so it goes beside the bucket, not on top. Shown as a section of its own,
+        // turned with the bucket.
+        BlockPos signal = util.grid().at(4, 3, 2);
+        scene.world().setBlock(signal, Blocks.REDSTONE_BLOCK.defaultBlockState(), false);
+        ElementLink<WorldSectionElement> signalLink = scene.world().showIndependentSection(
+            util.select().position(signal), Direction.DOWN);
+        scene.world().configureCenterOfRotation(signalLink, util.vector().of(5, 3, 4.5));
+        scene.world().rotateSection(signalLink, 0, 0, -20, 0);
+        scene.idle(15);
+        ToolSceneHelper.setDoorOpen(scene, bucket, 20.0F);
+        scene.idle(10);
+        int[] order = {5, 4, 3};
+        BlockPos[] landing = {util.grid().at(5, 1, 4), util.grid().at(5, 1, 3), util.grid().at(5, 1, 5)};
+        float angle = 20.0F;
+        for (int i = 0; i < order.length; i++) {
+            ToolSceneHelper.emptyBuckets(scene, util.select().position(4, 3, order[i]));
+            scene.world().setBlock(landing[i], Blocks.DIRT.defaultBlockState(), true);
+            scene.world().showSection(util.select().position(landing[i]), Direction.DOWN);
+            scene.world().rotateSection(bucketLink, 0, 0, -25.0 / order.length, 10);
+            scene.world().rotateSection(signalLink, 0, 0, -25.0 / order.length, 10);
+            angle += 25.0F / order.length;
+            ToolSceneHelper.setDoorOpen(scene, bucket, angle);
+            scene.idle(12);
+        }
+        scene.idle(10);
+        scene.overlay().showText(90)
+            .text("Unlatched, the door swings open like a Dump Body's tailgate, and the load streams out behind it")
+            .pointAt(util.vector().topOf(5, 1, 4))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(100);
+
+        // Redstone taken away, back to level: the door shuts.
+        scene.world().hideIndependentSection(signalLink, Direction.UP);
+        scene.idle(15);
+        scene.world().rotateSection(bucketLink, 0, 0, 45, 30);
+        scene.idle(25);
+        ToolSceneHelper.setDoorOpen(scene, bucket, 0.0F);
+        scene.idle(15);
+        scene.overlay().showText(90)
+            .text("On a vehicle, place a Redstone Link next to it to open it from the cab")
+            .pointAt(util.vector().topOf(4, 3, 4))
+            .placeNearTarget();
+        scene.idle(100);
+        scene.overlay().showText(90)
+            .text("Level, the door shuts and the bucket keeps its load. Tipped forward, it empties over its lip like any bucket")
+            .pointAt(util.vector().blockSurface(util.grid().at(4, 3, 4), Direction.EAST))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(100);
+
+        scene.rotateCameraY(-180);
+        scene.idle(25);
         scene.markAsFinished();
     }
 

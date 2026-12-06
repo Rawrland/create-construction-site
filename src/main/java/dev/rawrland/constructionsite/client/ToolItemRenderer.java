@@ -3,7 +3,6 @@ package dev.rawrland.constructionsite.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.rawrland.constructionsite.content.blade.BladeMount;
 import dev.rawrland.constructionsite.content.bucket.BucketGroup;
-import dev.rawrland.constructionsite.content.bucket.BucketMount;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -69,7 +68,7 @@ public final class ToolItemRenderer extends BlockEntityWithoutLevelRenderer {
             poseStack.last(), ITEM_AXES, packedLight);
         DyeColor colour = stack.getItem() instanceof BlockItem item ? ToolPaint.of(item.getBlock()) : null;
         switch (tool) {
-            case BUCKET -> ExcavatorBucketRenderer.drawBucket(painter, 1, 1, BucketMount.BACK, colour);
+            case BUCKET -> ExcavatorBucketRenderer.drawBucket(painter, 1, 1, colour);
             case BLADE -> BulldozerBladeRenderer.drawBlade(painter, 1, 1, BladeMount.CENTRE, colour);
             case DUMP_BODY -> DumpBodyRenderer.drawEmptyBody(painter, 1, 1, 1, colour);
         }

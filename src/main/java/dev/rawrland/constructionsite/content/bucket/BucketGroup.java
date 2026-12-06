@@ -207,6 +207,16 @@ public final class BucketGroup {
             }
         }
 
+        // A joined bucket is a door bucket if any of its blocks already was one,
+        // so a block added to a door bucket becomes part of the door bucket.
+        Map<Box, Boolean> doorOf = new HashMap<>();
+        for (BlockPos pos : ordered) {
+            Box box = assigned.get(pos);
+            if (box != null && level.getBlockEntity(pos) instanceof ExcavatorBucketBlockEntity bucket && bucket.isDoorBucket()) {
+                doorOf.put(box, true);
+            }
+        }
+
         // 4. Tell every block what it now belongs to.
         for (BlockPos pos : ordered) {
             Box box = assigned.get(pos);
@@ -219,6 +229,7 @@ public final class BucketGroup {
             if (level.getBlockEntity(pos) instanceof ExcavatorBucketBlockEntity bucket) {
                 if (joined) {
                     bucket.setGroup(box.anchor().subtract(pos), box.height(), box.width());
+                    bucket.setDoorBucket(doorOf.getOrDefault(box, false));
                 } else {
                     bucket.setGroup(BlockPos.ZERO, 1, 1);
                 }

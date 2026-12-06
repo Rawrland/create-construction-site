@@ -44,7 +44,8 @@ public class ConstructionSitePonderPlugin implements PonderPlugin {
         items.forComponents(ModItems.EXCAVATOR_BUCKETS.all())
             .addStoryBoard(id("excavator_bucket/sizes"), BucketScenes::sizes, CONSTRUCTION_TOOLS, EARTHMOVING)
             .addStoryBoard(id("excavator_bucket/digging"), ContraptionScenes::digging)
-            .addStoryBoard(id("excavator_bucket/emptying"), BucketScenes::emptying);
+            .addStoryBoard(id("excavator_bucket/emptying"), BucketScenes::emptying)
+            .addStoryBoard(id("excavator_bucket/emptying"), BucketScenes::door);
 
         items.forComponents(ModItems.BULLDOZER_BLADES.all())
             .addStoryBoard(id("bulldozer_blade/sizes"), BladeScenes::sizes, CONSTRUCTION_TOOLS, EARTHMOVING)

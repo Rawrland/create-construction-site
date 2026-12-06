@@ -16,18 +16,20 @@ Work on Create's contraptions (bearings, pistons, carts, trains) and on Create A
 - Bucket blocks placed together join into one bigger bucket, up to 3 high, 3 deep and 7 wide.
 - Tip it to empty it; the fuller it is, the less you have to tip it. Dumped material falls, lands as blocks and forms a heap.
 - Takes Create Aeronautics ropes at its teeth, so a machine can tow and lift.
+- Create's wrench makes it a door bucket: with a redstone signal releasing its latch and tipped back, its back swings open like a Dump Body's tailgate and the load comes out behind it.
 
 **Bulldozer Blade**
 - Pushes loose material along as a pile and fills holes on the way; when the pile is full, the rest goes off its end.
 - Leaves the pile behind when the machine backs away.
 - Blade blocks placed together join into one bigger blade.
+- Create's wrench moves the arms on its back to the middle or the ends, or hides them.
 
 **Dump Body**
 - Catches material that falls in and holds it, one block per Dump Body block.
 - Tilt it to empty it over its lowest open side. Create's wrench opens and closes each side.
 - Placing one on another adds a whole layer at once.
 
-All three: Create's wrench changes the mount or picks up a whole slice, Create's goggles show what is inside, and dye paints them (wash them bare in a water cauldron or with a fan).
+All three: Create's wrench while sneaking picks up a whole slice, Create's goggles show what is inside, and dye paints them (wash them bare in a water cauldron or with a fan).
 
 ### Crane
 

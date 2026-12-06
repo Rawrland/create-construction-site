@@ -6,8 +6,12 @@ import net.minecraft.world.item.DyeColor;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.core.Vec3i;
+import org.joml.Quaternionf;
+import dev.rawrland.constructionsite.CreateConstructionSite;
+import net.minecraft.resources.ResourceLocation;
+import org.joml.Vector3f;
 import dev.rawrland.constructionsite.content.bucket.BucketGroup;
-import dev.rawrland.constructionsite.content.bucket.BucketMount;
 import dev.rawrland.constructionsite.content.bucket.BucketTeeth;
 import dev.rawrland.constructionsite.content.bucket.ExcavatorBucketBlockEntity;
 import dev.rawrland.constructionsite.compat.aeronautics.client.BucketRopeRendering;
@@ -80,24 +84,160 @@ public class ExcavatorBucketRenderer implements BlockEntityRenderer<ExcavatorBuc
         VertexConsumer buffer = bufferSource.getBuffer(RenderType.entityCutoutNoCull(InventoryMenu.BLOCK_ATLAS));
         ToolPainter painter = new ToolPainter(buffer, poseStack.last(), BucketGroup.axes(bucket.getBlockState()), packedLight);
 
-        drawBucket(painter, height, width, bucket.getMount(), ToolPaint.of(bucket.getBlockState().getBlock()));
+        DyeColor colour = ToolPaint.of(bucket.getBlockState().getBlock());
+        if (bucket.isDoorBucket()) {
+            drawDoorBucket(painter, height, width, colour);
+            // As the Dump Body's tailgate: the door hangs plumb, so it opens by the bucket's backward tilt.
+            float doorDegrees = Math.min(DOOR_OPEN_DEGREES, Math.max(0.0F, bucket.getDoorAngle()))
+                * smooth(bucket.getDoorSwing(partialTick));
+            drawDoor(buffer, poseStack, bucket, height, width, colour, doorDegrees, packedLight);
+        } else {
+            drawBucket(painter, height, width, colour);
+        }
         drawRopeRing(painter, bucket, height, width, ToolPainter.plain(ToolPainter.DARK_STEEL));
         drawContent(painter, bucket, height, width);
     }
 
     /**
-     * The empty bucket itself with its mount, in the given size. Used for placed
-     * buckets and for the bucket item (see {@link ToolItemRenderer}), so both
-     * always look the same.
+     * The empty normal bucket itself, in the given size. Used for placed buckets
+     * and for the bucket item (see {@link ToolItemRenderer}), so both always look
+     * the same. (No mount any more, owner, 6 December 2026.)
      */
-    static void drawBucket(ToolPainter painter, int height, int width, BucketMount mount, @Nullable DyeColor colour) {
+    static void drawBucket(ToolPainter painter, int height, int width, @Nullable DyeColor colour) {
         ToolPainter.Material painted = ToolPainter.body(colour);
         ToolPainter.Material teeth = ToolPainter.plain(ToolPainter.edge(colour));
-        ToolPainter.Material darkPlate = ToolPainter.framed(ToolPainter.DARK_STEEL);
-        ToolPainter.Material pins = ToolPainter.plain(ToolPainter.DARK_STEEL);
-        drawBody(painter, height, width * 16.0F, painted, teeth);
-        drawMount(painter, mount, height, width * 16.0F, painted, darkPlate, pins);
+        drawBody(painter, height, width * 16.0F, painted);
+        drawTeeth(painter, height, width * 16.0F, teeth);
     }
+
+    // ------------------------------------------------------------ door bucket
+
+    /**
+     * A door bucket without its door: a square box (floor straight to the back, no steps),
+     * open at the front and with a doorway at the back, framed by a ring like the front's.
+     * The door itself, filling the whole doorway, is drawn by
+     * {@link #drawDoor}, turned about the hinge.
+     */
+    private static void drawDoorBucket(ToolPainter p, int height, int width, @Nullable DyeColor colour) {
+        ToolPainter.Material painted = ToolPainter.body(colour);
+        ToolPainter.Material teeth = ToolPainter.plain(ToolPainter.edge(colour));
+        float s = height;
+        float t = BucketShape.thickness(s);
+        float w = width * 16.0F;
+        float open = OPENING_Z * s;
+        float top = TOP_Y * s;
+        float back = BACK_Z * s;
+        float in0 = t, in1 = w - t;
+
+        // The ends of the walls: a ring at the opening and one around the doorway.
+        p.ring(painted, 2, -1, open, 0, w, 0, top, t);
+        p.ring(painted, 2, 1, back, 0, w, 0, top, t);
+
+        // Outside: bottom, roof, side walls.
+        p.rect(painted, 1, -1, 0, 0, w, open, back);
+        p.rect(painted, 1, 1, top, 0, w, open, back);
+        p.rect(painted, 0, -1, 0, open, back, 0, top);
+        p.rect(painted, 0, 1, w, open, back, 0, top);
+
+        // Inside: floor, roof, side walls; and the doorway's edges, seen when the door is open.
+        p.rect(painted, 1, 1, t, in0, in1, open, back);
+        p.rect(painted, 1, -1, top - t, in0, in1, open, back);
+        p.rect(painted, 0, 1, in0, open, back, t, top - t);
+        p.rect(painted, 0, -1, in1, open, back, t, top - t);
+
+        // Hinges along the top of the doorway, in the pixel in front of the door, as on the Dump
+        // Body: one near each end, and one in the middle of every block between. A single-block-wide
+        // bucket gets one hinge in the middle.
+        ToolPainter.Material hinges = ToolPainter.plain(ToolPainter.DARK_STEEL);
+        // Same pixel sizes as the Dump Body's at every bucket height, so the two match (owner, 6 December 2026).
+        for (int block = 0; block < width; block++) {
+            float middle = width == 1 ? w / 2.0F
+                : block == 0 ? in0 + 3.0F : block == width - 1 ? in1 - 3.0F : block * 16.0F + 8.0F;
+            p.box(hinges, middle - 2.0F, top - t - 2.5F, back - 1.0F, middle + 2.0F, top - t, back);
+        }
+
+        drawTeeth(p, height, w, teeth);
+    }
+
+    /**
+     * The door of a door bucket, built like the Dump Body's tailgate. It swings out about its top
+     * edge at the outer face, where the hinges are.
+     *
+     * @param degrees how far the door is turned open
+     */
+    private static void drawDoor(VertexConsumer buffer, PoseStack poseStack, ExcavatorBucketBlockEntity bucket,
+                                 int height, int width, @Nullable DyeColor colour, float degrees, int packedLight) {
+        BucketGroup.Axes axes = BucketGroup.axes(bucket.getBlockState());
+        float s = height;
+        float t = BucketShape.thickness(s);
+        float w = width * 16.0F;
+        float top = TOP_Y * s;
+        float back = BACK_Z * s;
+        // The door fills the whole doorway.
+        float hingeY = top - t;
+
+        poseStack.pushPose();
+        if (degrees > 0.0F) {
+            Vec3i right = axes.right().getNormal();
+            Vec3i up = axes.up().getNormal();
+            Vec3i backward = axes.back().getNormal();
+            // The hinge line in block space: the tool's corner, plus hingeY up and the back face back.
+            float cx = 0.5F - 0.5F * (right.getX() + up.getX() + backward.getX());
+            float cy = 0.5F - 0.5F * (right.getY() + up.getY() + backward.getY());
+            float cz = 0.5F - 0.5F * (right.getZ() + up.getZ() + backward.getZ());
+            // Like the Dump Body's tailgate: the door turns about its top edge at the outer face,
+            // where the hinges are (owner, 6 December 2026).
+            float pinY = hingeY;
+            float pinZ = back;
+            float hx = cx + (up.getX() * pinY + backward.getX() * pinZ) / 16.0F;
+            float hy = cy + (up.getY() * pinY + backward.getY() * pinZ) / 16.0F;
+            float hz = cz + (up.getZ() * pinY + backward.getZ() * pinZ) / 16.0F;
+            // Turn so that the door's lower edge moves out of the back, whichever way the bucket faces.
+            Vector3f axis = new Vector3f(right.getX(), right.getY(), right.getZ());
+            float angle = (float) Math.toRadians(degrees);
+            Vector3f down = new Quaternionf().fromAxisAngleRad(axis, angle)
+                .transform(new Vector3f(-up.getX(), -up.getY(), -up.getZ()));
+            if (down.dot(backward.getX(), backward.getY(), backward.getZ()) < 0.0F) {
+                angle = -angle;
+            }
+            poseStack.translate(hx, hy, hz);
+            poseStack.mulPose(new Quaternionf().fromAxisAngleRad(axis, angle));
+            poseStack.translate(-hx, -hy, -hz);
+        }
+        ToolPainter door = new ToolPainter(buffer, poseStack.last(), axes, packedLight);
+        // Built like the Dump Body's tailgate, with its pixel sizes at every bucket height (owner,
+        // 6 December 2026): a plate in the bucket's paint 1 pixel back from the outer face (the
+        // hinges fill that pixel), a boxed edge along the top and both ends, warning stripes along
+        // the bottom, a rib across the middle and one where two blocks meet; edge, stripes and ribs
+        // stand half a pixel proud of the plate.
+        ToolPainter.Material painted = ToolPainter.body(colour);
+        float x0 = t, x1 = w - t, y0 = t;
+        float face = back - 1.0F, proud = back - 0.5F;
+        door.box(painted, x0, y0, back - t, x1, hingeY, face);
+        door.box(painted, x0, hingeY - 1.5F, face, x1, hingeY, proud);
+        door.box(painted, x0, y0 + 2.0F, face, x0 + 1.5F, hingeY - 1.5F, proud);
+        door.box(painted, x1 - 1.5F, y0 + 2.0F, face, x1, hingeY - 1.5F, proud);
+        door.box(HAZARD.get(), x0, y0, face, x1, y0 + 2.0F, proud);
+        float middle = (y0 + 2.0F + hingeY - 1.5F) / 2.0F;
+        door.box(painted, x0 + 1.5F, middle - 0.75F, face, x1 - 1.5F, middle + 0.75F, proud);
+        for (int block = 1; block < width; block++) {
+            float at = block * 16.0F;
+            door.box(painted, at - 0.75F, y0 + 2.0F, face, at + 0.75F, hingeY - 1.5F, proud);
+        }
+        poseStack.popPose();
+    }
+
+    /** Eases the swing in and out, so the door does not start and stop abruptly. */
+    private static float smooth(float x) {
+        return x * x * (3.0F - 2.0F * x);
+    }
+
+    /** The warning stripes along the bottom of a door bucket's door, the Dump Body tailgate's texture. */
+    private static final java.util.function.Supplier<ToolPainter.Material> HAZARD = () -> new ToolPainter.Material(
+        ToolPainter.sprite(ResourceLocation.fromNamespaceAndPath(CreateConstructionSite.MODID, "block/hazard_stripes")), null);
+
+    /** A door bucket's door never swings further than this from the bucket, in degrees. As the Dump Body. */
+    private static final float DOOR_OPEN_DEGREES = 80.0F;
 
     // ------------------------------------------------------------- the bucket
 
@@ -111,8 +251,7 @@ public class ExcavatorBucketRenderer implements BlockEntityRenderer<ExcavatorBuc
      * shows big calm plates instead of a grid of blocks. The wall thickness only
      * shows at the opening, as one yellow ring.
      */
-    private static void drawBody(ToolPainter p, int height, float totalWidth,
-                                 ToolPainter.Material painted, ToolPainter.Material teeth) {
+    private static void drawBody(ToolPainter p, int height, float totalWidth, ToolPainter.Material painted) {
         float s = height;
         float t = BucketShape.thickness(s);
         float w = totalWidth;
@@ -158,6 +297,13 @@ public class ExcavatorBucketRenderer implements BlockEntityRenderer<ExcavatorBuc
         float[] innerY = {t, step1Y + t, backY + t, top - t};
         p.panel(painted, 0, 1, in0, innerZ, innerY, steps);
         p.panel(painted, 0, -1, in1, innerZ, innerY, steps);
+    }
+
+    /** The row of teeth in front of the floor, the same on both kinds of bucket. */
+    private static void drawTeeth(ToolPainter p, int height, float totalWidth, ToolPainter.Material teeth) {
+        float s = height;
+        float w = totalWidth;
+        float open = OPENING_Z * s;
 
         // Teeth in front of the floor: a thicker base and a thinner tip each.
         // They are the only part of the bucket that reaches past the front of its blocks.
@@ -213,54 +359,6 @@ public class ExcavatorBucketRenderer implements BlockEntityRenderer<ExcavatorBuc
         return BucketRopeRendering.showsRopeInPonder(hook);
     }
 
-    // -------------------------------------------------------------- the mount
-
-    /**
-     * Two ears and a pin through both, where an arm would hold the bucket:
-     * on the roof, on the back, or not drawn at all. The ears stand on a
-     * dark steel base plate that spreads the load into the shell.
-     */
-    private static void drawMount(ToolPainter p, BucketMount mount, int height, float totalWidth,
-                                  ToolPainter.Material painted, ToolPainter.Material plate,
-                                  ToolPainter.Material steel) {
-        if (mount == BucketMount.NONE) {
-            return;
-        }
-        float s = height;
-        // One ear near each end of the width, the pin from one to the other.
-        // On a bucket that is tall but only one block wide, the ears move in and get
-        // thinner, so that there are still two of them with a gap between.
-        float inset = Math.min(3.5F * s, totalWidth * 0.2F);
-        float earWidth = Math.min(1.5F * s, totalWidth * 0.12F);
-        float[] earStarts = {inset, totalWidth - inset - earWidth};
-        float pinFrom = inset - 0.3F * earWidth;
-        float pinTo = totalWidth - inset + 0.3F * earWidth;
-        float plateThickness = 0.5F * s;
-        float plateFrom = inset - 0.8F * earWidth;
-        float plateTo = totalWidth - inset + 0.8F * earWidth;
-
-        if (mount == BucketMount.TOP) {
-            float top = TOP_Y * s;
-            p.box(plate, plateFrom, top, 6.0F * s, plateTo, top + plateThickness, 11.6F * s, ToolPainter.BOTTOM);
-            float base = top + plateThickness;
-            for (float x : earStarts) {
-                p.box(painted, x, base, 6.6F * s, x + earWidth, base + 1.6F * s, 11.0F * s);
-                p.box(painted, x, base + 1.6F * s, 7.4F * s, x + earWidth, base + 3.4F * s, 10.2F * s);
-            }
-            p.box(steel, pinFrom, base + 1.6F * s, 8.2F * s, pinTo, base + 2.6F * s, 9.4F * s);
-        } else {
-            // The same ears turned onto the straight back, centred on its height.
-            float middle = (BACK_START_Y + TOP_Y) * 0.5F * s;
-            p.box(plate, plateFrom, middle - 2.8F * s, BACK_Z * s, plateTo, middle + 2.8F * s, BACK_Z * s + plateThickness, ToolPainter.FRONT);
-            float back = BACK_Z * s + plateThickness;
-            for (float x : earStarts) {
-                p.box(painted, x, middle - 2.2F * s, back, x + earWidth, middle + 2.2F * s, back + 1.6F * s);
-                p.box(painted, x, middle - 1.4F * s, back + 1.6F * s, x + earWidth, middle + 1.4F * s, back + 3.4F * s);
-            }
-            p.box(steel, pinFrom, middle - 0.6F * s, back + 1.6F * s, pinTo, middle + 0.6F * s, back + 2.6F * s);
-        }
-    }
-
     // ------------------------------------------------------------ the content
 
     /**
@@ -298,7 +396,7 @@ public class ExcavatorBucketRenderer implements BlockEntityRenderer<ExcavatorBuc
         float room = TOP_Y * s - 2.0F * t;
         float surfaceY = bottom + 0.05F + fill * (room - 0.15F);
         float frontZ = OPENING_Z * s + 0.05F;
-        float backZ = BucketShape.innerBackAt(surfaceY, s);
+        float backZ = BucketShape.innerBackAt(surfaceY, s, bucket.isDoorBucket());
 
         // Tiles of the surface: one column per block of width, rows on the 16-pixel grid along z.
         int firstRow = (int) Math.floor(frontZ / 16.0F);
