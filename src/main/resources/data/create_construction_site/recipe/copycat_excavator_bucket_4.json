@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    {
+      "item": "create_construction_site:excavator_bucket"
+    },
+    {
+      "item": "create_construction_site:excavator_bucket"
+    },
+    {
+      "item": "create_construction_site:excavator_bucket"
+    },
+    {
+      "item": "create_construction_site:excavator_bucket"
+    },
+    {
+      "tag": "c:ingots/zinc"
+    }
+  ],
+  "result": {
+    "count": 4,
+    "id": "create_construction_site:copycat_excavator_bucket"
+  }
+}

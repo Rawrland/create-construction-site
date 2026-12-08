@@ -3,8 +3,9 @@ Writes the many small resource files for the paint versions of the tools and for
 metal blocks: block states, models, loot tables, tags, recipes and language entries.
 
 Each tool (excavator_bucket, bulldozer_blade, dump_body), Brass Plating and the corrugated
-sheet come bare (brass) and in the 16 dye colours. Run it again whenever something here changes; it
-overwrites what it wrote before and leaves every other file alone.
+sheet come bare (brass) and in the 16 dye colours, and in Dye Depot's 16 when it is installed
+(paint_dyes.py). Run it again whenever something here changes; it overwrites what it wrote before
+and leaves every other file alone.
 
 Run:  python generate_paint_resources.py <src/main/resources folder>
 """
@@ -12,11 +13,18 @@ import json
 import sys
 from pathlib import Path
 
+sys.dont_write_bytecode = True  # no __pycache__ folder next to the scripts
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from paint_dyes import DYES as PAINT_DYES, finish  # noqa: E402
+
 MOD = "create_construction_site"
 # The order of the creative tab: like vanilla's wool.
-DYES = ["white", "light_gray", "gray", "black", "brown", "red", "orange", "yellow",
-        "lime", "green", "cyan", "light_blue", "blue", "purple", "magenta", "pink"]
+# The paint colours in creative order: vanilla's 16, then Dye Depot's 16 (paint_dyes.py, which also
+# makes the files of Dye Depot's colours load only with Dye Depot).
+DYES = PAINT_DYES
 TOOLS = {"excavator_bucket": "Excavator Bucket", "bulldozer_blade": "Bulldozer Blade", "dump_body": "Dump Body"}
+# The tools that also have a copycat version (add-copycat-tools).
+COPYCAT_TOOLS = ["excavator_bucket", "bulldozer_blade", "dump_body"]
 # Item tags of every version of a kind (the plural names).
 KIND_TAGS = {"excavator_bucket": "excavator_buckets", "bulldozer_blade": "bulldozer_blades",
              "dump_body": "dump_bodies", "corrugated_sheet": "corrugated_sheets"}
@@ -40,6 +48,7 @@ class Out:
         self.count = 0
 
     def json(self, rel, data):
+        data = finish(rel, data)
         path = self.root / rel
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
@@ -88,6 +97,14 @@ def dye_recipes(out, kind_tag, dye, result, group):
         "result": {"count": 8, "id": result}})
 
 
+def copycat_recipes(out, base):
+    """The copycat version of a tool: the bare tool and zinc, 4 for one ingot, also one for one, in any
+    arrangement, as Copycats+ does for cogwheels (owner, 7 December 2026). Washing gives the bare one back."""
+    zinc = {"tag": "c:ingots/zinc"}
+    shapeless(out, f"copycat_{base}", [{"item": rl(base)}, zinc], rl(f"copycat_{base}"))
+    shapeless(out, f"copycat_{base}_4", [{"item": rl(base)}] * 4 + [zinc], rl(f"copycat_{base}"), 4)
+
+
 def splashing(out, rid, ingredient_tag, result):
     out.data(f"recipe/splashing/{rid}.json", {
         "type": "create:splashing", "ingredients": [{"tag": ingredient_tag}], "results": [{"id": result}]})
@@ -129,11 +146,24 @@ def main(root):
                 lang[f"block.{MOD}.{block_id}"] = f"{name(dye)} {title}"
                 dye_recipes(out, f"{MOD}:{KIND_TAGS[tool]}", dye, rl(block_id), f"{MOD}:dyed_{tool}")
         pickaxe += all_ids
+        washable = all_ids[1:]
+        if tool in COPYCAT_TOOLS:
+            copycat = f"copycat_{tool}"
+            out.assets(f"models/block/{copycat}.json", {"textures": {"particle": "create:block/copycat_base"}})
+            out.assets(f"blockstates/{copycat}.json", {"variants": {
+                k: dict(v, model=rl(f"block/{copycat}")) for k, v in base_state["variants"].items()}})
+            out.assets(f"models/item/{copycat}.json", dict(base_item, textures={"particle": "create:block/copycat_base"}))
+            loot(out, copycat)
+            lang[f"block.{MOD}.{copycat}"] = f"Copycat {title}"
+            copycat_recipes(out, tool)
+            pickaxe.append(rl(copycat))
+            # Not in the kind's own tag, so a copycat cannot be painted.
+            washable = washable + [rl(copycat)]
         # No Shift tooltip: the tools are explained in their Ponder scenes (owner, 22 November 2026).
         for key in [k for k in lang if k.startswith(f"block.{MOD}.{tool}.tooltip")]:
             del lang[key]
         tag(out, MOD, f"item/{KIND_TAGS[tool]}", all_ids)
-        tag(out, MOD, f"item/painted_{KIND_TAGS[tool]}", all_ids[1:])
+        tag(out, MOD, f"item/painted_{KIND_TAGS[tool]}", washable)
         splashing(out, f"washing_{tool}", f"{MOD}:painted_{KIND_TAGS[tool]}", rl(tool))
 
     # --- dark steel and polished iron plating ------------------------------------------

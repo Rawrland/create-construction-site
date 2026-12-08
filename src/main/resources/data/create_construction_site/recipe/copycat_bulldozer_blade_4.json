@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    {
+      "item": "create_construction_site:bulldozer_blade"
+    },
+    {
+      "item": "create_construction_site:bulldozer_blade"
+    },
+    {
+      "item": "create_construction_site:bulldozer_blade"
+    },
+    {
+      "item": "create_construction_site:bulldozer_blade"
+    },
+    {
+      "tag": "c:ingots/zinc"
+    }
+  ],
+  "result": {
+    "count": 4,
+    "id": "create_construction_site:copycat_bulldozer_blade"
+  }
+}

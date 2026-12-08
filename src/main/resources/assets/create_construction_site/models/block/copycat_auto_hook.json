@@ -1,0 +1,11 @@
+{
+  "parent": "create_construction_site:block/auto_hook",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "brass": "create:block/copycat_base",
+    "particle": "create:block/copycat_base",
+    "cheek": "create:block/copycat_base",
+    "top": "create:block/copycat_base",
+    "link": "create_construction_site:block/auto_hook_link_panel_copycat"
+  }
+}

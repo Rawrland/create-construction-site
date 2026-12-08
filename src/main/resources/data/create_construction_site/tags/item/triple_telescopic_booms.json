@@ -17,6 +17,70 @@
     "create_construction_site:blue_triple_telescopic_boom",
     "create_construction_site:purple_triple_telescopic_boom",
     "create_construction_site:magenta_triple_telescopic_boom",
-    "create_construction_site:pink_triple_telescopic_boom"
+    "create_construction_site:pink_triple_telescopic_boom",
+    {
+      "id": "create_construction_site:maroon_triple_telescopic_boom",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:rose_triple_telescopic_boom",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:coral_triple_telescopic_boom",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:indigo_triple_telescopic_boom",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:navy_triple_telescopic_boom",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:slate_triple_telescopic_boom",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:olive_triple_telescopic_boom",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:amber_triple_telescopic_boom",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:beige_triple_telescopic_boom",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:teal_triple_telescopic_boom",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:mint_triple_telescopic_boom",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:aqua_triple_telescopic_boom",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:verdant_triple_telescopic_boom",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:forest_triple_telescopic_boom",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:ginger_triple_telescopic_boom",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:tan_triple_telescopic_boom",
+      "required": false
+    }
   ]
 }

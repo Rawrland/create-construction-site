@@ -7,7 +7,6 @@ import dev.rawrland.constructionsite.CreateConstructionSite;
 import dev.rawrland.constructionsite.content.boom.BoomGroup;
 import dev.rawrland.constructionsite.content.boom.TelescopicBoomBlock;
 import dev.rawrland.constructionsite.content.boom.TelescopicBoomBlockEntity;
-import dev.rawrland.constructionsite.content.tool.ToolPaint;
 import net.createmod.catnip.render.CachedBuffers;
 import net.createmod.catnip.render.SuperByteBuffer;
 import net.minecraft.client.Minecraft;
@@ -21,7 +20,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.InventoryMenu;
-import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -211,8 +209,7 @@ public class TelescopicBoomRenderer implements BlockEntityRenderer<TelescopicBoo
         // of the boom's paint (owner, 22 November 2026); collars, head and the head's socket in dark
         // steel. Drawn at any size, so the 2 x 2 boom needs nothing of its own: the frame stays 2
         // pixels, the fill repeats.
-        DyeColor paint = ToolPaint.of(boom.getBlockState().getBlock());
-        ToolPainter.Material brass = ToolPainter.body(paint);
+        ToolPainter.Material brass = ToolPainter.body(boom.getBlockState().getBlock(), boom.look().state());
         ToolPainter.Material steel = ToolPainter.framed(ToolPainter.DARK_STEEL);
         TextureAtlasSprite hole = steel.fill();
 

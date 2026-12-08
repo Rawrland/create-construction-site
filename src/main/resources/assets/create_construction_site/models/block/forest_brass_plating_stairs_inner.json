@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/inner_stairs",
+  "textures": {
+    "bottom": "create_construction_site:block/painted_steel_forest",
+    "top": "create_construction_site:block/painted_steel_forest",
+    "side": "create_construction_site:block/painted_steel_forest"
+  }
+}

@@ -29,7 +29,8 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True  # no __pycache__ folder next to the scripts
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from generate_paint_resources import DYES, Out, dye_recipes, name as dye_name, splashing, tag as write_tag  # noqa: E402
+from paint_dyes import finish, plain_ids  # noqa: E402
+from generate_paint_resources import DYES, Out, copycat_recipes, dye_recipes, name as dye_name, splashing, tag as write_tag  # noqa: E402
 
 MOD = "create_construction_site"
 BOOMS = {
@@ -40,11 +41,16 @@ FACING = ("north", "east", "south", "west", "up", "down")
 EXTENSION = "telescopic_boom_extension"
 
 
+# The texture of Create's empty copycat, from the installed Create.
+COPYCAT = "create:block/copycat_base"
+
+
 def rl(path):
     return f"{MOD}:{path}"
 
 
 def write(root, rel, data):
+    data = finish(rel, data)
     path = Path(root) / rel
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
@@ -147,9 +153,25 @@ def main(root):
             if dye is not None:
                 # Painted like the tools: one boom and a dye, or eight around a dye.
                 dye_recipes(out, f"{MOD}:{base}s", dye, rl(block), f"{MOD}:dyed_{base}")
-        # Item tags of every version and of the painted ones; washing back to bare with a fan.
+        # The copycat version (add-copycat-tools): its brass parts show Create's empty copycat.
+        copycat = f"copycat_{base}"
+        write(root, f"{assets}/models/block/copycat_telescopic_boom.json", {"textures": {"particle": COPYCAT}})
+        write(root, f"{assets}/blockstates/{copycat}.json",
+              {"variants": {f"facing={f},shaft={h},through={t}": {"model": rl("block/copycat_telescopic_boom")}
+                            for f in FACING for h in ("false", "true") for t in ("false", "true")}})
+        item = item_model(3 if base.startswith("triple") else 2)
+        item["textures"].update(brass=COPYCAT, particle=COPYCAT)
+        write(root, f"{assets}/models/item/{copycat}.json", {"render_type": "minecraft:cutout", **item})
+        write(root, f"data/{MOD}/loot_table/blocks/{copycat}.json", {
+            "type": "minecraft:block",
+            "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": rl(copycat)}],
+                       "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
+        lang[f"block.{MOD}.{copycat}"] = f"Copycat {title}"
+        copycat_recipes(out, base)
+        # Item tags of every version and of the painted ones; washing back to bare with a fan. The copycat
+        # can be washed, but not painted.
         write_tag(out, MOD, f"item/{base}s", all_ids)
-        write_tag(out, MOD, f"item/painted_{base}s", all_ids[1:])
+        write_tag(out, MOD, f"item/painted_{base}s", all_ids[1:] + [rl(copycat)])
         splashing(out, f"washing_{base}", f"{MOD}:painted_{base}s", rl(base))
     write(root, f"{assets}/blockstates/{EXTENSION}.json",
           {"variants": {f"facing={f},shaft={h},size={s}": {"model": rl("block/telescopic_boom")}
@@ -164,11 +186,13 @@ def main(root):
     # Metal: mined fastest with a pickaxe. Added to the tag the paint script writes.
     tag_path = Path(root) / "data/minecraft/tags/block/mineable/pickaxe.json"
     tag = json.loads(tag_path.read_text(encoding="utf-8"))
-    for block in [painted(dye, base) for base in BOOMS for dye in [None] + DYES] + [EXTENSION]:
+    tag["values"] = plain_ids(tag["values"])
+    for block in [painted(dye, base) for base in BOOMS for dye in [None, "copycat"] + DYES] + [EXTENSION]:
         if rl(block) not in tag["values"]:
             tag["values"].append(rl(block))
     if rl("boom_drive") in tag["values"]:
         tag["values"].remove(rl("boom_drive"))
+    tag = finish("data/minecraft/tags/block/mineable/pickaxe.json", tag)
     tag_path.write_text(json.dumps(tag, indent=2) + "\n", encoding="utf-8")
     print("wrote the boom's block states, models, loot tables, names, paint recipes, tags and pickaxe tag")
 

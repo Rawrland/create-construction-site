@@ -19,6 +19,70 @@
     "create_construction_site:purple_brass_plating_stairs",
     "create_construction_site:magenta_brass_plating_stairs",
     "create_construction_site:pink_brass_plating_stairs",
+    {
+      "id": "create_construction_site:maroon_brass_plating_stairs",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:rose_brass_plating_stairs",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:coral_brass_plating_stairs",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:indigo_brass_plating_stairs",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:navy_brass_plating_stairs",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:slate_brass_plating_stairs",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:olive_brass_plating_stairs",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:amber_brass_plating_stairs",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:beige_brass_plating_stairs",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:teal_brass_plating_stairs",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:mint_brass_plating_stairs",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:aqua_brass_plating_stairs",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:verdant_brass_plating_stairs",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:forest_brass_plating_stairs",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:ginger_brass_plating_stairs",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:tan_brass_plating_stairs",
+      "required": false
+    },
     "create_construction_site:dark_steel_plating_stairs",
     "create_construction_site:polished_iron_plating_stairs"
   ]

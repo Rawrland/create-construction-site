@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 — Quality of Life
 
 ### New
 - **Creative colour picker:** the creative tab now only shows the bare tools and plating; a small white plus marks the ones that come in colours. Right-click one to pick it in any of its 16 colours from a small palette; it closes when the mouse leaves it.
@@ -8,8 +8,14 @@
   - JEI, EMI and Ponder see the colour under the mouse, so recipes (R), uses (U), bookmarks and W work right in the palette.
   - The mouse button can be changed in the client config (right, left or middle). The colours can still be found through the creative search.
 - **Door bucket:** the Wrench now switches an Excavator Bucket between the normal bucket and a square door bucket, like a mining shovel's dipper. While one of its blocks gets a redstone signal (a Redstone Link next to it works on vehicles; on Create's own contraptions, a block of redstone moving with it, or a signal in the world where the bucket is), its latch is released: tip it back and its door swings open like a Dump Body's tailgate, hanging plumb; the load streams out behind it and lands as a heap, and the emptier it is, the further you have to tip it. Tipped forward, it still empties over its lip like any bucket. New Ponder scene "Door Bucket".
+- **Copycat tools:** every tool that comes in colours (bucket, blade, Dump Body, booms, Hydraulic Cylinder, hooks, Operator Console) also comes as a copycat version, like Create's copycats. Right-click it with a block and its brass parts take that block's look; click again with the same block to turn it.
+  - One block is enough for a whole joined tool. The Wrench takes the look off and gives the block back; without a look, the Wrench does its usual job. If the tool breaks apart, the look comes off all of it and the block comes back.
+  - Create's casings and the mod's own platings connect across the whole tool.
+  - Crafted from the bare tool and a Zinc Ingot: one for one, or four tools with one ingot. Washing turns it back.
+- **Dye Depot colours:** with Dye Depot installed, every painted block (tools, booms, cylinder, hooks, Operator Console, Brass Plating with its slabs and stairs, corrugated sheets) also comes in its 16 colours, painted and washed like the others. Without Dye Depot nothing changes.
 
 ### Changes
+- **Paint colours:** white is now a clean white instead of cream, the yellow is a little more yellow and less orange, and pink and light gray have calmer edges.
 - **Excavator Bucket:** the mounting ears and pin are gone, and with them the Wrench's three mount positions. Buckets in existing worlds load as plain normal buckets.
 
 ### Fixes

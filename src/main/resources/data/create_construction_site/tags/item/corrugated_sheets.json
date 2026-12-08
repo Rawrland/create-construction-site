@@ -17,6 +17,70 @@
     "create_construction_site:blue_corrugated_sheet",
     "create_construction_site:purple_corrugated_sheet",
     "create_construction_site:magenta_corrugated_sheet",
-    "create_construction_site:pink_corrugated_sheet"
+    "create_construction_site:pink_corrugated_sheet",
+    {
+      "id": "create_construction_site:maroon_corrugated_sheet",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:rose_corrugated_sheet",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:coral_corrugated_sheet",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:indigo_corrugated_sheet",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:navy_corrugated_sheet",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:slate_corrugated_sheet",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:olive_corrugated_sheet",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:amber_corrugated_sheet",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:beige_corrugated_sheet",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:teal_corrugated_sheet",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:mint_corrugated_sheet",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:aqua_corrugated_sheet",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:verdant_corrugated_sheet",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:forest_corrugated_sheet",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:ginger_corrugated_sheet",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:tan_corrugated_sheet",
+      "required": false
+    }
   ]
 }

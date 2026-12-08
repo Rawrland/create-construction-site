@@ -1,0 +1,10 @@
+{
+  "parent": "create_construction_site:block/auto_hook",
+  "textures": {
+    "brass": "create_construction_site:block/painted_steel_teal_fill",
+    "cheek": "create_construction_site:block/auto_hook_cheek_teal",
+    "top": "create_construction_site:block/auto_hook_top_teal",
+    "link": "create_construction_site:block/auto_hook_link_panel_teal",
+    "particle": "create_construction_site:block/painted_steel_teal"
+  }
+}

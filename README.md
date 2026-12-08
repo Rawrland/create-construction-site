@@ -31,6 +31,12 @@ Work on Create's contraptions (bearings, pistons, carts, trains) and on Create A
 
 All three: Create's wrench while sneaking picks up a whole slice, Create's goggles show what is inside, and dye paints them (wash them bare in a water cauldron or with a fan).
 
+### Colours and copycats
+
+- Everything that can be painted comes in the 16 vanilla colours. With [Dye Depot](https://modrinth.com/mod/dye-depot) installed, it also comes in Dye Depot's 16.
+- The creative tab shows only the bare version, with a small white plus. Right-click it to pick a colour from a palette (the mouse button can be changed in the client config).
+- Every tool that comes in colours also has a **copycat version**: right-click it with a block, and its brass parts take that block's look. One block is enough for a whole joined tool; Create's wrench takes the look off and gives the block back. Craft it from the bare tool and a Zinc Ingot (four tools need only one).
+
 ### Crane
 
 **Telescopic Boom** (Double and Triple)
@@ -75,6 +81,7 @@ A control desk for vehicles, a brass casing with a dark steel deck: a cross of f
 | NeoForge | any 1.21.1 version (21.1.x) | required |
 | Create | 6.0.10 or newer | required |
 | Create Aeronautics (with Simulated and Sable) | 1.3.0 or newer | required |
+| Dye Depot | any 1.21.1 version | optional, adds 16 paint colours |
 
 ## Building from source
 

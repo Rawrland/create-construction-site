@@ -16,6 +16,71 @@
     "create_construction_site:blue_excavator_bucket",
     "create_construction_site:purple_excavator_bucket",
     "create_construction_site:magenta_excavator_bucket",
-    "create_construction_site:pink_excavator_bucket"
+    "create_construction_site:pink_excavator_bucket",
+    {
+      "id": "create_construction_site:maroon_excavator_bucket",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:rose_excavator_bucket",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:coral_excavator_bucket",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:indigo_excavator_bucket",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:navy_excavator_bucket",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:slate_excavator_bucket",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:olive_excavator_bucket",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:amber_excavator_bucket",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:beige_excavator_bucket",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:teal_excavator_bucket",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:mint_excavator_bucket",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:aqua_excavator_bucket",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:verdant_excavator_bucket",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:forest_excavator_bucket",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:ginger_excavator_bucket",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:tan_excavator_bucket",
+      "required": false
+    },
+    "create_construction_site:copycat_excavator_bucket"
   ]
 }

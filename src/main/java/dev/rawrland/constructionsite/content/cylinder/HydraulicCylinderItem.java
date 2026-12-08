@@ -34,9 +34,13 @@ public class HydraulicCylinderItem extends Item {
     @Nullable
     private final DyeColor paint;
 
-    public HydraulicCylinderItem(@Nullable DyeColor paint, Properties properties) {
+    /** The copycat version: its collars take the look of another block (add-copycat-tools). */
+    private final boolean copycat;
+
+    public HydraulicCylinderItem(@Nullable DyeColor paint, boolean copycat, Properties properties) {
         super(properties);
         this.paint = paint;
+        this.copycat = copycat;
     }
 
     @Nullable
@@ -91,8 +95,8 @@ public class HydraulicCylinderItem extends Item {
 
         UUID link = UUID.randomUUID();
         float tube = CylinderMountBlockEntity.defaultTube(length);
-        barrel.link(link, true, tube, paint);
-        clicked.link(link, false, tube, paint);
+        barrel.link(link, true, tube, paint, copycat);
+        clicked.link(link, false, tube, paint, copycat);
         setFirstEnd(stack, null);
         if (player == null || !player.getAbilities().instabuild) {
             stack.shrink(1);

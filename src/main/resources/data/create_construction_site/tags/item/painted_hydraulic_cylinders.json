@@ -16,6 +16,71 @@
     "create_construction_site:blue_hydraulic_cylinder",
     "create_construction_site:purple_hydraulic_cylinder",
     "create_construction_site:magenta_hydraulic_cylinder",
-    "create_construction_site:pink_hydraulic_cylinder"
+    "create_construction_site:pink_hydraulic_cylinder",
+    {
+      "id": "create_construction_site:maroon_hydraulic_cylinder",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:rose_hydraulic_cylinder",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:coral_hydraulic_cylinder",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:indigo_hydraulic_cylinder",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:navy_hydraulic_cylinder",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:slate_hydraulic_cylinder",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:olive_hydraulic_cylinder",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:amber_hydraulic_cylinder",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:beige_hydraulic_cylinder",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:teal_hydraulic_cylinder",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:mint_hydraulic_cylinder",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:aqua_hydraulic_cylinder",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:verdant_hydraulic_cylinder",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:forest_hydraulic_cylinder",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:ginger_hydraulic_cylinder",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:tan_hydraulic_cylinder",
+      "required": false
+    },
+    "create_construction_site:copycat_hydraulic_cylinder"
   ]
 }

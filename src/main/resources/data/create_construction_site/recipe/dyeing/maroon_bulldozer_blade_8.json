@@ -1,0 +1,28 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "dye_depot"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "group": "create_construction_site:dyed_bulldozer_blade",
+  "pattern": [
+    "###",
+    "#D#",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "tag": "create_construction_site:bulldozer_blades"
+    },
+    "D": {
+      "tag": "c:dyes/maroon"
+    }
+  },
+  "result": {
+    "count": 8,
+    "id": "create_construction_site:maroon_bulldozer_blade"
+  }
+}

@@ -18,6 +18,71 @@
     "create_construction_site:purple_excavator_bucket",
     "create_construction_site:magenta_excavator_bucket",
     "create_construction_site:pink_excavator_bucket",
+    {
+      "id": "create_construction_site:maroon_excavator_bucket",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:rose_excavator_bucket",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:coral_excavator_bucket",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:indigo_excavator_bucket",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:navy_excavator_bucket",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:slate_excavator_bucket",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:olive_excavator_bucket",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:amber_excavator_bucket",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:beige_excavator_bucket",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:teal_excavator_bucket",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:mint_excavator_bucket",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:aqua_excavator_bucket",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:verdant_excavator_bucket",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:forest_excavator_bucket",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:ginger_excavator_bucket",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:tan_excavator_bucket",
+      "required": false
+    },
+    "create_construction_site:copycat_excavator_bucket",
     "create_construction_site:bulldozer_blade",
     "create_construction_site:white_bulldozer_blade",
     "create_construction_site:light_gray_bulldozer_blade",
@@ -35,6 +100,71 @@
     "create_construction_site:purple_bulldozer_blade",
     "create_construction_site:magenta_bulldozer_blade",
     "create_construction_site:pink_bulldozer_blade",
+    {
+      "id": "create_construction_site:maroon_bulldozer_blade",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:rose_bulldozer_blade",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:coral_bulldozer_blade",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:indigo_bulldozer_blade",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:navy_bulldozer_blade",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:slate_bulldozer_blade",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:olive_bulldozer_blade",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:amber_bulldozer_blade",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:beige_bulldozer_blade",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:teal_bulldozer_blade",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:mint_bulldozer_blade",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:aqua_bulldozer_blade",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:verdant_bulldozer_blade",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:forest_bulldozer_blade",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:ginger_bulldozer_blade",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:tan_bulldozer_blade",
+      "required": false
+    },
+    "create_construction_site:copycat_bulldozer_blade",
     "create_construction_site:dump_body",
     "create_construction_site:white_dump_body",
     "create_construction_site:light_gray_dump_body",
@@ -52,6 +182,71 @@
     "create_construction_site:purple_dump_body",
     "create_construction_site:magenta_dump_body",
     "create_construction_site:pink_dump_body",
+    {
+      "id": "create_construction_site:maroon_dump_body",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:rose_dump_body",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:coral_dump_body",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:indigo_dump_body",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:navy_dump_body",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:slate_dump_body",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:olive_dump_body",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:amber_dump_body",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:beige_dump_body",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:teal_dump_body",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:mint_dump_body",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:aqua_dump_body",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:verdant_dump_body",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:forest_dump_body",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:ginger_dump_body",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:tan_dump_body",
+      "required": false
+    },
+    "create_construction_site:copycat_dump_body",
     "create_construction_site:dark_steel_plating",
     "create_construction_site:polished_iron_plating",
     "create_construction_site:brass_plating",
@@ -71,6 +266,70 @@
     "create_construction_site:purple_brass_plating",
     "create_construction_site:magenta_brass_plating",
     "create_construction_site:pink_brass_plating",
+    {
+      "id": "create_construction_site:maroon_brass_plating",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:rose_brass_plating",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:coral_brass_plating",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:indigo_brass_plating",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:navy_brass_plating",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:slate_brass_plating",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:olive_brass_plating",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:amber_brass_plating",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:beige_brass_plating",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:teal_brass_plating",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:mint_brass_plating",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:aqua_brass_plating",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:verdant_brass_plating",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:forest_brass_plating",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:ginger_brass_plating",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:tan_brass_plating",
+      "required": false
+    },
     "create_construction_site:brass_plating_slab",
     "create_construction_site:white_brass_plating_slab",
     "create_construction_site:light_gray_brass_plating_slab",
@@ -88,6 +347,70 @@
     "create_construction_site:purple_brass_plating_slab",
     "create_construction_site:magenta_brass_plating_slab",
     "create_construction_site:pink_brass_plating_slab",
+    {
+      "id": "create_construction_site:maroon_brass_plating_slab",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:rose_brass_plating_slab",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:coral_brass_plating_slab",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:indigo_brass_plating_slab",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:navy_brass_plating_slab",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:slate_brass_plating_slab",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:olive_brass_plating_slab",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:amber_brass_plating_slab",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:beige_brass_plating_slab",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:teal_brass_plating_slab",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:mint_brass_plating_slab",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:aqua_brass_plating_slab",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:verdant_brass_plating_slab",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:forest_brass_plating_slab",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:ginger_brass_plating_slab",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:tan_brass_plating_slab",
+      "required": false
+    },
     "create_construction_site:dark_steel_plating_slab",
     "create_construction_site:polished_iron_plating_slab",
     "create_construction_site:brass_plating_stairs",
@@ -107,6 +430,70 @@
     "create_construction_site:purple_brass_plating_stairs",
     "create_construction_site:magenta_brass_plating_stairs",
     "create_construction_site:pink_brass_plating_stairs",
+    {
+      "id": "create_construction_site:maroon_brass_plating_stairs",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:rose_brass_plating_stairs",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:coral_brass_plating_stairs",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:indigo_brass_plating_stairs",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:navy_brass_plating_stairs",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:slate_brass_plating_stairs",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:olive_brass_plating_stairs",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:amber_brass_plating_stairs",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:beige_brass_plating_stairs",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:teal_brass_plating_stairs",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:mint_brass_plating_stairs",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:aqua_brass_plating_stairs",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:verdant_brass_plating_stairs",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:forest_brass_plating_stairs",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:ginger_brass_plating_stairs",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:tan_brass_plating_stairs",
+      "required": false
+    },
     "create_construction_site:dark_steel_plating_stairs",
     "create_construction_site:polished_iron_plating_stairs",
     "create_construction_site:corrugated_sheet",
@@ -126,6 +513,70 @@
     "create_construction_site:purple_corrugated_sheet",
     "create_construction_site:magenta_corrugated_sheet",
     "create_construction_site:pink_corrugated_sheet",
+    {
+      "id": "create_construction_site:maroon_corrugated_sheet",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:rose_corrugated_sheet",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:coral_corrugated_sheet",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:indigo_corrugated_sheet",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:navy_corrugated_sheet",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:slate_corrugated_sheet",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:olive_corrugated_sheet",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:amber_corrugated_sheet",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:beige_corrugated_sheet",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:teal_corrugated_sheet",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:mint_corrugated_sheet",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:aqua_corrugated_sheet",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:verdant_corrugated_sheet",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:forest_corrugated_sheet",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:ginger_corrugated_sheet",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:tan_corrugated_sheet",
+      "required": false
+    },
     "create_construction_site:tread_plate",
     "create_construction_site:tread_plate_slab",
     "create_construction_site:tread_plate_stairs",
@@ -135,10 +586,8 @@
     "create_construction_site:hazard_plate_red_white",
     "create_construction_site:grating",
     "create_construction_site:grating_slab",
-    "create_construction_site:site_fence",
     "create_construction_site:double_telescopic_boom",
-    "create_construction_site:triple_telescopic_boom",
-    "create_construction_site:telescopic_boom_extension",
+    "create_construction_site:copycat_double_telescopic_boom",
     "create_construction_site:white_double_telescopic_boom",
     "create_construction_site:light_gray_double_telescopic_boom",
     "create_construction_site:gray_double_telescopic_boom",
@@ -155,6 +604,72 @@
     "create_construction_site:purple_double_telescopic_boom",
     "create_construction_site:magenta_double_telescopic_boom",
     "create_construction_site:pink_double_telescopic_boom",
+    {
+      "id": "create_construction_site:maroon_double_telescopic_boom",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:rose_double_telescopic_boom",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:coral_double_telescopic_boom",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:indigo_double_telescopic_boom",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:navy_double_telescopic_boom",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:slate_double_telescopic_boom",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:olive_double_telescopic_boom",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:amber_double_telescopic_boom",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:beige_double_telescopic_boom",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:teal_double_telescopic_boom",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:mint_double_telescopic_boom",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:aqua_double_telescopic_boom",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:verdant_double_telescopic_boom",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:forest_double_telescopic_boom",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:ginger_double_telescopic_boom",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:tan_double_telescopic_boom",
+      "required": false
+    },
+    "create_construction_site:triple_telescopic_boom",
+    "create_construction_site:copycat_triple_telescopic_boom",
     "create_construction_site:white_triple_telescopic_boom",
     "create_construction_site:light_gray_triple_telescopic_boom",
     "create_construction_site:gray_triple_telescopic_boom",
@@ -171,6 +686,71 @@
     "create_construction_site:purple_triple_telescopic_boom",
     "create_construction_site:magenta_triple_telescopic_boom",
     "create_construction_site:pink_triple_telescopic_boom",
+    {
+      "id": "create_construction_site:maroon_triple_telescopic_boom",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:rose_triple_telescopic_boom",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:coral_triple_telescopic_boom",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:indigo_triple_telescopic_boom",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:navy_triple_telescopic_boom",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:slate_triple_telescopic_boom",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:olive_triple_telescopic_boom",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:amber_triple_telescopic_boom",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:beige_triple_telescopic_boom",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:teal_triple_telescopic_boom",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:mint_triple_telescopic_boom",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:aqua_triple_telescopic_boom",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:verdant_triple_telescopic_boom",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:forest_triple_telescopic_boom",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:ginger_triple_telescopic_boom",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:tan_triple_telescopic_boom",
+      "required": false
+    },
+    "create_construction_site:telescopic_boom_extension",
     "create_construction_site:auto_hook",
     "create_construction_site:crane_hook",
     "create_construction_site:lifting_eye",
@@ -191,6 +771,71 @@
     "create_construction_site:purple_auto_hook",
     "create_construction_site:magenta_auto_hook",
     "create_construction_site:pink_auto_hook",
+    {
+      "id": "create_construction_site:maroon_auto_hook",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:rose_auto_hook",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:coral_auto_hook",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:indigo_auto_hook",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:navy_auto_hook",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:slate_auto_hook",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:olive_auto_hook",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:amber_auto_hook",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:beige_auto_hook",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:teal_auto_hook",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:mint_auto_hook",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:aqua_auto_hook",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:verdant_auto_hook",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:forest_auto_hook",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:ginger_auto_hook",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:tan_auto_hook",
+      "required": false
+    },
+    "create_construction_site:copycat_auto_hook",
     "create_construction_site:white_crane_hook",
     "create_construction_site:light_gray_crane_hook",
     "create_construction_site:gray_crane_hook",
@@ -207,6 +852,71 @@
     "create_construction_site:purple_crane_hook",
     "create_construction_site:magenta_crane_hook",
     "create_construction_site:pink_crane_hook",
+    {
+      "id": "create_construction_site:maroon_crane_hook",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:rose_crane_hook",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:coral_crane_hook",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:indigo_crane_hook",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:navy_crane_hook",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:slate_crane_hook",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:olive_crane_hook",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:amber_crane_hook",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:beige_crane_hook",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:teal_crane_hook",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:mint_crane_hook",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:aqua_crane_hook",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:verdant_crane_hook",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:forest_crane_hook",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:ginger_crane_hook",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:tan_crane_hook",
+      "required": false
+    },
+    "create_construction_site:copycat_crane_hook",
     "create_construction_site:white_operator_console",
     "create_construction_site:light_gray_operator_console",
     "create_construction_site:gray_operator_console",
@@ -222,6 +932,72 @@
     "create_construction_site:blue_operator_console",
     "create_construction_site:purple_operator_console",
     "create_construction_site:magenta_operator_console",
-    "create_construction_site:pink_operator_console"
+    "create_construction_site:pink_operator_console",
+    {
+      "id": "create_construction_site:maroon_operator_console",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:rose_operator_console",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:coral_operator_console",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:indigo_operator_console",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:navy_operator_console",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:slate_operator_console",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:olive_operator_console",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:amber_operator_console",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:beige_operator_console",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:teal_operator_console",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:mint_operator_console",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:aqua_operator_console",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:verdant_operator_console",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:forest_operator_console",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:ginger_operator_console",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:tan_operator_console",
+      "required": false
+    },
+    "create_construction_site:copycat_operator_console",
+    "create_construction_site:site_fence"
   ]
 }

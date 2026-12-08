@@ -129,7 +129,7 @@ public final class CreativeColourPicker {
             for (var version : group.all()) {
                 if (version.get() == item) {
                     List<ItemStack> stacks = new ArrayList<>();
-                    for (var each : group.all()) {
+                    for (var each : group.pickerOrder()) {
                         stacks.add(new ItemStack(each.get()));
                     }
                     return stacks;

@@ -75,6 +75,9 @@ public class CreateConstructionSiteClient {
         // Create's connected textures for the Painted Metal Blocks: one frame around a whole wall.
         MetalBlockTextures.register();
 
+        // Copycat hooks and console: their brass parts take the copied block's texture.
+        dev.rawrland.constructionsite.client.CopycatPartsModel.register();
+
         // The Crane Hook's turning hook part, as a separate model (made known to the game before models load).
         dev.rawrland.constructionsite.client.CraneHookRenderer.init();
 

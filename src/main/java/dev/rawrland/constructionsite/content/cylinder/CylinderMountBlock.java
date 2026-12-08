@@ -2,13 +2,16 @@ package dev.rawrland.constructionsite.content.cylinder;
 
 import com.mojang.serialization.MapCodec;
 import com.simibubi.create.content.equipment.wrench.IWrenchable;
+import dev.rawrland.constructionsite.content.tool.CopycatRules;
 import dev.rawrland.constructionsite.registry.ModBlockEntities;
 import dev.rawrland.constructionsite.registry.ModItems;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -102,6 +105,30 @@ public class CylinderMountBlock extends DirectionalBlock implements EntityBlock,
         }
     }
 
+    // ----------------------------------------------------- the copycat cylinder's look
+
+    /** A block in hand, on either mount of a copycat cylinder: its collars take that block's look. */
+    @Override
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+                                              Player player, InteractionHand hand, BlockHitResult hitResult) {
+        ItemInteractionResult usual = super.useItemOn(stack, state, level, pos, player, hand, hitResult);
+        return level.getBlockEntity(pos) instanceof CylinderMountBlockEntity end && end.isLinked() && end.isCopycat()
+            ? CopycatRules.useItem(usual, stack, level, pos, player) : usual;
+    }
+
+    /** Breaking a mount takes the cylinder off: the used block goes to the player. */
+    @Override
+    public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
+        CopycatRules.beforeBreaking(level, pos, player);
+        return super.playerWillDestroy(level, pos, state, player);
+    }
+
+    @Override
+    public InteractionResult onSneakWrenched(BlockState state, UseOnContext context) {
+        CopycatRules.beforeBreaking(context.getLevel(), context.getClickedPos(), context.getPlayer());
+        return IWrenchable.super.onSneakWrenched(state, context);
+    }
+
     // ----------------------------------------------------------- settings window
 
     /**
@@ -120,6 +147,7 @@ public class CylinderMountBlock extends DirectionalBlock implements EntityBlock,
         // standing here the other end would be loaded if it still existed: this end is loosened.
         if (end.partner() == null) {
             if (!level.isClientSide) {
+                CopycatRules.beforeBreaking(level, pos, player);
                 loosenLonelyEnd(level, pos, end);
                 message(player, "message.create_construction_site.hydraulic_cylinder.other_end_gone");
             }
@@ -136,6 +164,7 @@ public class CylinderMountBlock extends DirectionalBlock implements EntityBlock,
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         boolean removed = !state.is(newState.getBlock());
+        CopycatRules.onRemove(state, level, pos, newState, movedByPiston);
         // Moved by a contraption assembly: not broken, the cylinder goes along.
         if (removed && !movedByPiston && !level.isClientSide
             && level.getBlockEntity(pos) instanceof CylinderMountBlockEntity end && end.isLinked()) {
@@ -152,8 +181,8 @@ public class CylinderMountBlock extends DirectionalBlock implements EntityBlock,
     private static void breakCylinder(Level level, BlockPos pos, CylinderMountBlockEntity end) {
         CylinderMountBlockEntity other = end.partner();
         boolean drop = end.isBarrelEnd() || other != null;
-        // The item in the cylinder's paint; read before unlinking forgets it.
-        ItemStack item = new ItemStack(ModItems.HYDRAULIC_CYLINDERS.get(end.paint()).get());
+        // The item in the cylinder's version; read before unlinking forgets it.
+        ItemStack item = itemOf(end);
         if (other != null) {
             other.unlink();
         }
@@ -170,23 +199,33 @@ public class CylinderMountBlock extends DirectionalBlock implements EntityBlock,
      */
     private static void loosenLonelyEnd(Level level, BlockPos pos, CylinderMountBlockEntity end) {
         boolean drop = end.isBarrelEnd();
-        ItemStack item = new ItemStack(ModItems.HYDRAULIC_CYLINDERS.get(end.paint()).get());
+        ItemStack item = itemOf(end);
         end.unlink();
         if (drop) {
             Block.popResource(level, pos, item);
         }
     }
 
+    /** The item of the linked cylinder: bare, painted or copycat. */
+    private static ItemStack itemOf(CylinderMountBlockEntity end) {
+        return new ItemStack((end.isCopycat() ? ModItems.HYDRAULIC_CYLINDERS.copycat()
+            : ModItems.HYDRAULIC_CYLINDERS.get(end.paint())).get());
+    }
+
     // ------------------------------------------------------------ Create's wrench
 
     /**
      * Wrench: turns the pin 90 degrees about the mount's facing, so it can lie across
-     * the arm's swing. Works on linked mounts too; the cylinder stays.
+     * the arm's swing. Works on linked mounts too; the cylinder stays. On a copycat cylinder with a
+     * look it first takes the look off.
      */
     @Override
     public InteractionResult onWrenched(BlockState state, UseOnContext context) {
         Level level = context.getLevel();
         BlockPos pos = context.getClickedPos();
+        if (CopycatRules.wrench(level, pos, context.getPlayer())) {
+            return InteractionResult.SUCCESS;
+        }
         if (!level.isClientSide) {
             level.setBlock(pos, state.cycle(TURNED), Block.UPDATE_ALL);
             IWrenchable.playRotateSound(level, pos);

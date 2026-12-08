@@ -1,5 +1,7 @@
 package dev.rawrland.constructionsite.content.boom;
 
+import dev.rawrland.constructionsite.content.tool.CopycatLook;
+import dev.rawrland.constructionsite.content.tool.CopycatTool;
 import com.simibubi.create.AllSoundEvents;
 import com.simibubi.create.content.contraptions.AbstractContraptionEntity;
 import com.simibubi.create.content.contraptions.AssemblyException;
@@ -60,7 +62,7 @@ import net.minecraft.server.level.ServerLevel;
  * BoomGroup.regroup when boom blocks are placed or taken away (owner, 14 November 2026).
  */
 public class TelescopicBoomBlockEntity extends KineticBlockEntity implements IControlContraption, IControlContraptionExtension,
-    BlockEntitySubLevelActor {
+    BlockEntitySubLevelActor, CopycatTool {
 
     /** Fastest movement in blocks per tick, as Create's piston. */
     private static final float MAX_STEP = 0.49F;
@@ -213,6 +215,43 @@ public class TelescopicBoomBlockEntity extends KineticBlockEntity implements ICo
             return null;
         }
         return new BoomGroup.Boom(worldPosition.offset(anchorOffset), facing(), length, size);
+    }
+
+    // ----------------------------------------------- the copied look (copycat version)
+
+    private final CopycatLook look = new CopycatLook();
+
+    @Override
+    public CopycatLook look() {
+        return look;
+    }
+
+    @Override
+    public java.util.List<? extends CopycatTool> lookMembers() {
+        BoomGroup.Boom boom = group();
+        java.util.List<TelescopicBoomBlockEntity> members = new java.util.ArrayList<>();
+        if (boom != null) {
+            for (BlockPos pos : boom.blocks()) {
+                if (pos.equals(worldPosition)) {
+                    members.add(this);
+                } else if (level.isLoaded(pos) && level.getBlockEntity(pos) instanceof TelescopicBoomBlockEntity member
+                    // Only blocks that count themselves to the same boom (after a turn they may not yet).
+                    && boom.equals(member.group())) {
+                    members.add(member);
+                }
+            }
+        }
+        return members.isEmpty() ? java.util.List.of(this) : members;
+    }
+
+    @Override
+    public int lookSize() {
+        return anchorOffset == null ? 1 : length * size * size;
+    }
+
+    @Override
+    public void lookChanged() {
+        notifyUpdate();
     }
 
     /** Whether this block is the anchor of its boom. */
@@ -1200,6 +1239,7 @@ public class TelescopicBoomBlockEntity extends KineticBlockEntity implements ICo
         tag.putInt("Length", length);
         tag.putInt("Size", size);
         tag.putInt("ShaftCorner", shaftCorner);
+        look.write(tag, registries);
         if (anchorOffset != null) {
             tag.putLong("AnchorOffset", anchorOffset.asLong());
         }
@@ -1226,6 +1266,7 @@ public class TelescopicBoomBlockEntity extends KineticBlockEntity implements ICo
         length = Math.max(1, tag.getInt("Length"));
         size = Mth.clamp(tag.getInt("Size"), 1, 2);
         shaftCorner = Mth.clamp(tag.getInt("ShaftCorner"), 0, 3);
+        look.read(tag, registries);
         anchorOffset = tag.contains("AnchorOffset") ? BlockPos.of(tag.getLong("AnchorOffset")) : null;
         ponder = tag.getBoolean("Ponder");
         sectionBody = tag.hasUUID("SectionBody") ? tag.getUUID("SectionBody") : null;

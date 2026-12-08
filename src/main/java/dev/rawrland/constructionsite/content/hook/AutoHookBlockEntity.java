@@ -1,5 +1,8 @@
 package dev.rawrland.constructionsite.content.hook;
 
+import dev.rawrland.constructionsite.content.tool.CopycatLook;
+import dev.rawrland.constructionsite.content.tool.CopycatRules;
+import dev.rawrland.constructionsite.content.tool.CopycatTool;
 import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.utility.CreateLang;
@@ -64,7 +67,7 @@ import org.joml.Vector3d;
  * </ul>
  * One eye per hook, one hook per eye. Eyes in the normal world are ignored (owner, 22 November 2026).
  */
-public class AutoHookBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation, RopeStrandHolderBlockEntity, HookHolds.Holder {
+public class AutoHookBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation, RopeStrandHolderBlockEntity, HookHolds.Holder, CopycatTool {
 
     /**
      * Where the rope pulls on the hook, in pixels above the block's bottom: inside the block, under
@@ -87,6 +90,40 @@ public class AutoHookBlockEntity extends SmartBlockEntity implements IHaveGoggle
 
     public AutoHookBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.AUTO_HOOK.get(), pos, state);
+    }
+
+    // ----------------------------------------------- the copied look (copycat version)
+
+    private final CopycatLook look = new CopycatLook();
+
+    @Override
+    public CopycatLook look() {
+        return look;
+    }
+
+    @Override
+    public List<? extends CopycatTool> lookMembers() {
+        return List.of(this);
+    }
+
+    @Override
+    public int lookSize() {
+        return 1;
+    }
+
+    @Override
+    public void lookChanged() {
+        notifyUpdate();
+    }
+
+    /** The look for the block model, in the players' games. */
+    @Override
+    public net.neoforged.neoforge.client.model.data.ModelData getModelData() {
+        if (look.state() == null) {
+            return net.neoforged.neoforge.client.model.data.ModelData.EMPTY;
+        }
+        return net.neoforged.neoforge.client.model.data.ModelData.builder()
+            .with(dev.rawrland.constructionsite.client.CopycatPartsModel.LOOK, look.state()).build();
     }
 
     /**
@@ -230,6 +267,7 @@ public class AutoHookBlockEntity extends SmartBlockEntity implements IHaveGoggle
             tag.putUUID("EyeBody", eyeBody);
             tag.put("EyePos", NbtUtils.writeBlockPos(eyePos));
         }
+        look.write(tag, registries);
     }
 
     @Override
@@ -244,6 +282,11 @@ public class AutoHookBlockEntity extends SmartBlockEntity implements IHaveGoggle
         } else {
             eyeBody = null;
             eyePos = null;
+        }
+        BlockState shown = look.state();
+        look.read(tag, registries);
+        if (shown != look.state()) {
+            CopycatRules.redraw(this);
         }
     }
 

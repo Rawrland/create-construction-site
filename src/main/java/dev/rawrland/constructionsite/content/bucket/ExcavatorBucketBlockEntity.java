@@ -9,6 +9,8 @@ import net.createmod.catnip.animation.AnimationTickHolder;
 import dev.rawrland.constructionsite.content.material.DigCollapse;
 import dev.rawrland.constructionsite.content.material.FallingMaterialEntity;
 import dev.rawrland.constructionsite.content.tool.ContraptionTool;
+import dev.rawrland.constructionsite.content.tool.CopycatLook;
+import dev.rawrland.constructionsite.content.tool.CopycatTool;
 import dev.rawrland.constructionsite.content.tool.ContraptionToolHost;
 import dev.rawrland.constructionsite.content.tool.PushTracker;
 import dev.rawrland.constructionsite.content.tool.TipAngle;
@@ -81,7 +83,7 @@ import dev.rawrland.constructionsite.compat.aeronautics.SableToolHost;
  * ("behaviours") be plugged into the block entity: here Create Aeronautics' rope end.
  */
 public class ExcavatorBucketBlockEntity extends SmartBlockEntity
-    implements IHaveGoggleInformation, ContraptionTool, RopeStrandHolderBlockEntity {
+    implements IHaveGoggleInformation, ContraptionTool, CopycatTool, RopeStrandHolderBlockEntity {
 
     /**
      * Distance from the block centre to the dig point, along the open side.
@@ -348,6 +350,30 @@ public class ExcavatorBucketBlockEntity extends SmartBlockEntity
             member.changed();
         }
         return next;
+    }
+
+    // ----------------------------------------------- the copied look (copycat version)
+
+    private final CopycatLook look = new CopycatLook();
+
+    @Override
+    public CopycatLook look() {
+        return look;
+    }
+
+    @Override
+    public List<? extends CopycatTool> lookMembers() {
+        return getGroupMembers();
+    }
+
+    @Override
+    public int lookSize() {
+        return getGroupCapacity();
+    }
+
+    @Override
+    public void lookChanged() {
+        changed();
     }
 
     /** True while this bucket's door is open (asked of the anchor block). */
@@ -1155,6 +1181,7 @@ public class ExcavatorBucketBlockEntity extends SmartBlockEntity
         tag.putBoolean(TAG_DOOR_OPEN, doorOpen);
         tag.putFloat(TAG_DOOR_ANGLE, doorAngle);
         tag.putBoolean(TAG_HOLD_UNTIL_LEVEL, holdUntilLevel);
+        look.write(tag, registries);
     }
 
     @Override
@@ -1190,6 +1217,7 @@ public class ExcavatorBucketBlockEntity extends SmartBlockEntity
             doorMovedAt = sinceLast < DOOR_SWING_TICKS ? now - (DOOR_SWING_TICKS - sinceLast) : now;
         }
         holdUntilLevel = tag.getBoolean(TAG_HOLD_UNTIL_LEVEL);
+        look.read(tag, registries);
         // Not saved: only ever in the data a Create contraption puts the block down with.
         if (tag.getBoolean(ContraptionTool.TAG_REGROUP_AFTER_MOVE)) {
             regroupAfterMove = true;

@@ -46,6 +46,11 @@ public final class MetalBlockTextures {
         return FAMILY.get(BuiltInRegistries.BLOCK.getKey(state.getBlock()));
     }
 
+    /** The plating texture of one of the mod's plating blocks, or null for any other block. For copycat tools. */
+    static String platingOf(BlockState state) {
+        return FAMILY.get(BuiltInRegistries.BLOCK.getKey(state.getBlock()));
+    }
+
     /** The texture of Dark Steel Plating (in textures/block). The tools use it too. */
     public static final String DARK_STEEL = "dark_steel";
     /** The texture of Polished Iron Plating. The tools use it too. */

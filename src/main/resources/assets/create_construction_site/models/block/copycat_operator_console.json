@@ -1,0 +1,8 @@
+{
+  "parent": "create_construction_site:block/operator_console",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "brass": "create:block/copycat_base",
+    "particle": "create:block/copycat_base"
+  }
+}

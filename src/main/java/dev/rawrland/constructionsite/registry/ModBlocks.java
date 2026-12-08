@@ -23,7 +23,10 @@ import net.minecraft.world.level.block.StairBlock;
 
 import dev.rawrland.constructionsite.CreateConstructionSite;
 import dev.rawrland.constructionsite.content.blade.BulldozerBladeBlock;
+import dev.rawrland.constructionsite.content.blade.CopycatBladeBlock;
+import dev.rawrland.constructionsite.content.bucket.CopycatBucketBlock;
 import dev.rawrland.constructionsite.content.bucket.ExcavatorBucketBlock;
+import dev.rawrland.constructionsite.content.dumpbody.CopycatDumpBodyBlock;
 import dev.rawrland.constructionsite.content.dumpbody.DumpBodyBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -39,23 +42,26 @@ public final class ModBlocks {
     private static final Function<BlockBehaviour.Properties, ExcavatorBucketBlock> BUCKET_FACTORY = ExcavatorBucketBlock::new;
 
     /** Every tool comes bare and in the 16 dye colours, each its own block (see ToolPaint). */
-    public static final PaintedBlocks<ExcavatorBucketBlock> EXCAVATOR_BUCKETS = painted(
+    public static final PaintedBlocks<ExcavatorBucketBlock> EXCAVATOR_BUCKETS = paintedWithCopycat(
         "excavator_bucket",
         BUCKET_FACTORY,
+        CopycatBucketBlock::new,
         // The model is hollow, so neighbouring block faces must stay visible.
         properties -> properties.strength(3.0F, 6.0F).sound(SoundType.METAL).noOcclusion()
     );
 
-    public static final PaintedBlocks<BulldozerBladeBlock> BULLDOZER_BLADES = painted(
+    public static final PaintedBlocks<BulldozerBladeBlock> BULLDOZER_BLADES = paintedWithCopycat(
         "bulldozer_blade",
         BulldozerBladeBlock::new,
+        CopycatBladeBlock::new,
         // The blade is drawn thinner than the block, so neighbouring block faces must stay visible.
         properties -> properties.strength(3.0F, 6.0F).sound(SoundType.METAL).noOcclusion()
     );
 
-    public static final PaintedBlocks<DumpBodyBlock> DUMP_BODIES = painted(
+    public static final PaintedBlocks<DumpBodyBlock> DUMP_BODIES = paintedWithCopycat(
         "dump_body",
         DumpBodyBlock::new,
+        CopycatDumpBodyBlock::new,
         // The body is drawn open at the top with thin walls, so neighbouring block faces must stay visible.
         properties -> properties.strength(3.0F, 6.0F).sound(SoundType.METAL).noOcclusion()
     );
@@ -164,12 +170,14 @@ public final class ModBlocks {
     // Bare brass and the 16 colours, like the tools; only the brass sections take the paint
     // (owner, 22 November 2026). Different colours do not join (BoomGroup compares the block).
     public static final PaintedBlocks<dev.rawrland.constructionsite.content.boom.TelescopicBoomBlock> DOUBLE_TELESCOPIC_BOOMS =
-        painted("double_telescopic_boom",
+        paintedWithCopycat("double_telescopic_boom",
             p -> new dev.rawrland.constructionsite.content.boom.TelescopicBoomBlock(2, p),
+            p -> new dev.rawrland.constructionsite.content.boom.CopycatBoomBlock(2, p),
             p -> metal(p).noOcclusion());
     public static final PaintedBlocks<dev.rawrland.constructionsite.content.boom.TelescopicBoomBlock> TRIPLE_TELESCOPIC_BOOMS =
-        painted("triple_telescopic_boom",
+        paintedWithCopycat("triple_telescopic_boom",
             p -> new dev.rawrland.constructionsite.content.boom.TelescopicBoomBlock(3, p),
+            p -> new dev.rawrland.constructionsite.content.boom.CopycatBoomBlock(3, p),
             p -> metal(p).noOcclusion());
     /** The bare versions, under the booms' original ids. */
     public static final DeferredBlock<dev.rawrland.constructionsite.content.boom.TelescopicBoomBlock> DOUBLE_TELESCOPIC_BOOM =
@@ -188,11 +196,13 @@ public final class ModBlocks {
     private static final Function<BlockBehaviour.Properties, dev.rawrland.constructionsite.content.hook.AutoHookBlock> HOOK_FACTORY =
         dev.rawrland.constructionsite.content.hook.AutoHookBlock::new;
     public static final PaintedBlocks<dev.rawrland.constructionsite.content.hook.AutoHookBlock> AUTO_HOOKS =
-        painted("auto_hook", HOOK_FACTORY, p -> metal(p).noOcclusion());
+        paintedWithCopycat("auto_hook", HOOK_FACTORY,
+            p -> new dev.rawrland.constructionsite.content.hook.CopycatHookBlock(p, true), p -> metal(p).noOcclusion());
     public static final DeferredBlock<dev.rawrland.constructionsite.content.hook.AutoHookBlock> AUTO_HOOK = AUTO_HOOKS.bare();
     /** The Crane Hook: the J-hook with a latch; the load turns freely on it (the Release Hook, id auto_hook, is hinged). */
     public static final PaintedBlocks<dev.rawrland.constructionsite.content.hook.AutoHookBlock> CRANE_HOOKS =
-        painted("crane_hook", p -> new dev.rawrland.constructionsite.content.hook.AutoHookBlock(p, false),
+        paintedWithCopycat("crane_hook", p -> new dev.rawrland.constructionsite.content.hook.AutoHookBlock(p, false),
+            p -> new dev.rawrland.constructionsite.content.hook.CopycatHookBlock(p, false),
             p -> metal(p).noOcclusion());
     public static final DeferredBlock<dev.rawrland.constructionsite.content.hook.AutoHookBlock> CRANE_HOOK = CRANE_HOOKS.bare();
     /** The lifting point of a load: placed on any face like a lever. */
@@ -220,6 +230,20 @@ public final class ModBlocks {
             versions.add(BLOCKS.registerBlock(ToolPaint.id(colour, name), factory,
                 properties.apply(BlockBehaviour.Properties.of().mapColor(map))));
         }
+        return new PaintedBlocks<>(versions);
+    }
+
+    /**
+     * As {@link #painted}, plus the tool's copycat version (add-copycat-tools). It comes last, so the
+     * colours keep their places; the colour picker shows it second (PaintedItems#pickerOrder).
+     */
+    private static <T extends Block> PaintedBlocks<T> paintedWithCopycat(String name,
+                                                                         Function<BlockBehaviour.Properties, T> factory,
+                                                                         Function<BlockBehaviour.Properties, T> copycat,
+                                                                         UnaryOperator<BlockBehaviour.Properties> properties) {
+        List<DeferredBlock<T>> versions = new ArrayList<>(painted(name, factory, properties).all());
+        versions.add(BLOCKS.registerBlock(ToolPaint.COPYCAT_PREFIX + name, copycat,
+            properties.apply(BlockBehaviour.Properties.of().mapColor(MapColor.METAL))));
         return new PaintedBlocks<>(versions);
     }
 
@@ -255,7 +279,8 @@ public final class ModBlocks {
      * Bare brass and the 16 colours; only the brass casing takes the paint (owner, 28 November 2026).
      */
     public static final PaintedBlocks<dev.rawrland.constructionsite.content.console.OperatorConsoleBlock> OPERATOR_CONSOLES =
-        painted("operator_console", dev.rawrland.constructionsite.content.console.OperatorConsoleBlock::new,
+        paintedWithCopycat("operator_console", dev.rawrland.constructionsite.content.console.OperatorConsoleBlock::new,
+            dev.rawrland.constructionsite.content.console.CopycatConsoleBlock::new,
             p -> p.strength(1.5F, 6.0F).sound(SoundType.METAL).noOcclusion());
     public static final DeferredBlock<dev.rawrland.constructionsite.content.console.OperatorConsoleBlock> OPERATOR_CONSOLE =
         OPERATOR_CONSOLES.bare();

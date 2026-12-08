@@ -24,6 +24,11 @@ public final class PaintedBlocks<T extends Block> {
         return versions.get(ToolPaint.VERSIONS.indexOf(colour));
     }
 
+    /** The copycat version (add-copycat-tools). Only for tools that have one. */
+    public DeferredBlock<T> copycat() {
+        return versions.getLast();
+    }
+
     public List<DeferredBlock<T>> all() {
         return versions;
     }

@@ -17,6 +17,70 @@
     "create_construction_site:blue_bulldozer_blade",
     "create_construction_site:purple_bulldozer_blade",
     "create_construction_site:magenta_bulldozer_blade",
-    "create_construction_site:pink_bulldozer_blade"
+    "create_construction_site:pink_bulldozer_blade",
+    {
+      "id": "create_construction_site:maroon_bulldozer_blade",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:rose_bulldozer_blade",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:coral_bulldozer_blade",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:indigo_bulldozer_blade",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:navy_bulldozer_blade",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:slate_bulldozer_blade",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:olive_bulldozer_blade",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:amber_bulldozer_blade",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:beige_bulldozer_blade",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:teal_bulldozer_blade",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:mint_bulldozer_blade",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:aqua_bulldozer_blade",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:verdant_bulldozer_blade",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:forest_bulldozer_blade",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:ginger_bulldozer_blade",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:tan_bulldozer_blade",
+      "required": false
+    }
   ]
 }

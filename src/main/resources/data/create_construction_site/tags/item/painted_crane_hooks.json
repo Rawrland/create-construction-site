@@ -16,6 +16,71 @@
     "create_construction_site:blue_crane_hook",
     "create_construction_site:purple_crane_hook",
     "create_construction_site:magenta_crane_hook",
-    "create_construction_site:pink_crane_hook"
+    "create_construction_site:pink_crane_hook",
+    {
+      "id": "create_construction_site:maroon_crane_hook",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:rose_crane_hook",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:coral_crane_hook",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:indigo_crane_hook",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:navy_crane_hook",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:slate_crane_hook",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:olive_crane_hook",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:amber_crane_hook",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:beige_crane_hook",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:teal_crane_hook",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:mint_crane_hook",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:aqua_crane_hook",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:verdant_crane_hook",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:forest_crane_hook",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:ginger_crane_hook",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:tan_crane_hook",
+      "required": false
+    },
+    "create_construction_site:copycat_crane_hook"
   ]
 }

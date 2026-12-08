@@ -1,5 +1,7 @@
 package dev.rawrland.constructionsite.content.boom;
 
+import dev.rawrland.constructionsite.content.tool.CopycatRules;
+import dev.rawrland.constructionsite.content.tool.CopycatToolBlock;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -233,6 +235,10 @@ public final class BoomGroup {
                 be.takeRememberedShaft();
             }
         }
+        // While the blocks still know their old booms: one look for each boom.
+        if (like.getBlock() instanceof CopycatToolBlock) {
+            shareLooks(level, seed, groups);
+        }
         // Keep the result in every block, then set the shafts.
         for (Map.Entry<BlockPos, Boom> entry : groups.entrySet()) {
             if (level.getBlockEntity(entry.getKey()) instanceof TelescopicBoomBlockEntity be) {
@@ -245,6 +251,43 @@ public final class BoomGroup {
                 anchor.syncStates(boom);
             }
         }
+    }
+
+    /**
+     * One look for each joined copycat boom. Unlike the other tools, a boom can also fall apart because a
+     * block is placed (a column beside a 2 x 2 boom, or a row that is cut at another place): then the look
+     * comes off all of the old boom, as when it is broken.
+     */
+    private static void shareLooks(Level level, BlockPos seed, Map<BlockPos, Boom> groups) {
+        Map<Boom, List<TelescopicBoomBlockEntity>> booms = new LinkedHashMap<>();
+        Set<Boom> before = new LinkedHashSet<>();
+        for (Map.Entry<BlockPos, Boom> entry : groups.entrySet()) {
+            if (level.getBlockEntity(entry.getKey()) instanceof TelescopicBoomBlockEntity be) {
+                booms.computeIfAbsent(entry.getValue(), b -> new ArrayList<>()).add(be);
+                if (be.group() != null) {
+                    before.add(be.group());
+                }
+            }
+        }
+        List<List<TelescopicBoomBlockEntity>> broken = new ArrayList<>();
+        for (Boom old : before) {
+            List<TelescopicBoomBlockEntity> members = new ArrayList<>();
+            Set<Boom> now = new LinkedHashSet<>();
+            for (BlockPos pos : old.blocks()) {
+                // Only a boom that is still complete: after a contraption turned it, the blocks do not
+                // agree on their old boom, and nothing was broken.
+                if (!(level.getBlockEntity(pos) instanceof TelescopicBoomBlockEntity be) || !old.equals(be.group())) {
+                    now.clear();
+                    break;
+                }
+                members.add(be);
+                now.add(groups.get(pos));
+            }
+            if (now.size() > 1) {
+                broken.add(members);
+            }
+        }
+        CopycatRules.share(level, seed, booms.values(), broken);
     }
 
     /** A boom block was placed or taken away here: the boom blocks around it work out their booms again. */

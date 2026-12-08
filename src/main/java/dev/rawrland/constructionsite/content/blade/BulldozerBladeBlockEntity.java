@@ -8,6 +8,8 @@ import dev.rawrland.constructionsite.Config;
 import dev.rawrland.constructionsite.content.bucket.BucketGroup;
 import dev.rawrland.constructionsite.content.material.FallingMaterialEntity;
 import dev.rawrland.constructionsite.content.tool.ContraptionTool;
+import dev.rawrland.constructionsite.content.tool.CopycatLook;
+import dev.rawrland.constructionsite.content.tool.CopycatTool;
 import dev.rawrland.constructionsite.content.tool.ContraptionToolShadow;
 import dev.rawrland.constructionsite.content.tool.PushTracker;
 import dev.rawrland.constructionsite.content.tool.ToolHost;
@@ -81,7 +83,7 @@ import dev.rawrland.constructionsite.compat.aeronautics.SableToolHost;
  * {@link ToolHost}, which is different for the two kinds.
  */
 public class BulldozerBladeBlockEntity extends SmartBlockEntity
-    implements IHaveGoggleInformation, ContraptionTool, BlockEntitySubLevelActor {
+    implements IHaveGoggleInformation, ContraptionTool, CopycatTool, BlockEntitySubLevelActor {
 
     /**
      * Distance from the block centre to the probe points, along the working face's direction.
@@ -290,6 +292,30 @@ public class BulldozerBladeBlockEntity extends SmartBlockEntity
     /** Where the blade's anchor block is, counted from this block. Zero for a single blade. */
     public BlockPos getAnchorOffset() {
         return isJoined() ? anchorOffset : BlockPos.ZERO;
+    }
+
+    // ----------------------------------------------- the copied look (copycat version)
+
+    private final CopycatLook look = new CopycatLook();
+
+    @Override
+    public CopycatLook look() {
+        return look;
+    }
+
+    @Override
+    public List<? extends CopycatTool> lookMembers() {
+        return getGroupMembers();
+    }
+
+    @Override
+    public int lookSize() {
+        return getGroupHeight() * getGroupWidth();
+    }
+
+    @Override
+    public void lookChanged() {
+        notifyUpdate();
     }
 
     public BladeMount getMount() {
@@ -995,6 +1021,7 @@ public class BulldozerBladeBlockEntity extends SmartBlockEntity
         tag.putInt(TAG_GROUP_HEIGHT, groupHeight);
         tag.putInt(TAG_GROUP_WIDTH, groupWidth);
         tag.putInt(TAG_MOUNT, mount.ordinal());
+        look.write(tag, registries);
     }
 
     @Override
@@ -1039,6 +1066,7 @@ public class BulldozerBladeBlockEntity extends SmartBlockEntity
         } else {
             mount = BladeMount.CENTRE;
         }
+        look.read(tag, registries);
         // Not saved: only ever in the data a Create contraption puts the block down with.
         if (tag.getBoolean(ContraptionTool.TAG_REGROUP_AFTER_MOVE)) {
             regroupAfterMove = true;

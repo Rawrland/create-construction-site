@@ -36,6 +36,11 @@ repositories {
     maven { name = 'RyanHCode'; url = 'https://maven.ryanhcode.dev/releases' }
     // JEI, only in the game started from here (recipe check)
     maven { name = 'BlameJared'; url = 'https://maven.blamejared.com' }
+    // Dye Depot, only in the game started from here (add-dye-depot-colours)
+    exclusiveContent {
+        forRepository { maven { name = 'Modrinth'; url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
 }
 
 base {
@@ -179,6 +184,13 @@ dependencies {
     // JEI: only in the game started from here, to look at the recipes. localRuntime, so the
     // finished mod does not depend on it.
     localRuntime "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
+
+    // Dye Depot: optional for players (its 16 dyes paint every painted block, see ToolPaint).
+    // Only in the game started from here, and only while with_dye_depot is true, so the game can be
+    // tested with and without it. Nothing in the code names its classes.
+    if (project.findProperty('with_dye_depot') == 'true') {
+        localRuntime "maven.modrinth:dye-depot:${dye_depot_version}"
+    }
 
     // Example mod dependency using a mod jar from ./libs with a flat dir repository
     // This maps to ./libs/coolmod-${mc_version}-${coolmod_version}.jar

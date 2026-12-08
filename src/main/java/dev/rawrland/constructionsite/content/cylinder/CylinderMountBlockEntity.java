@@ -1,9 +1,12 @@
 package dev.rawrland.constructionsite.content.cylinder;
 
 import dev.rawrland.constructionsite.Config;
+import dev.rawrland.constructionsite.content.tool.CopycatLook;
+import dev.rawrland.constructionsite.content.tool.CopycatTool;
 import dev.rawrland.constructionsite.registry.ModBlockEntities;
 import dev.ryanhcode.sable.companion.SableCompanion;
 import dev.ryanhcode.sable.companion.SubLevelAccess;
+import java.util.List;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -39,7 +42,7 @@ import dev.rawrland.constructionsite.compat.aeronautics.SableMass;
  * toward the length redstone asks for, each end its own body, with a limited force
  * (add-cylinder-push). The barrel end draws the whole cylinder.
  */
-public class CylinderMountBlockEntity extends BlockEntity implements BlockEntitySubLevelActor {
+public class CylinderMountBlockEntity extends BlockEntity implements BlockEntitySubLevelActor, CopycatTool {
 
     /** The shortest cylinder: shorter than this, the two mounts would overlap. */
     public static final double MIN_LENGTH = 1.5;
@@ -111,6 +114,8 @@ public class CylinderMountBlockEntity extends BlockEntity implements BlockEntity
     /** The paint of the cylinder's brass collars, as its item had it (null: bare brass). Kept on both ends. */
     @Nullable
     private DyeColor paint;
+    /** A copycat cylinder: its collars take the look of another block. Kept on both ends. */
+    private boolean copycat;
     private boolean driven;
     private float speed = DEFAULT_SPEED;
     /** True: 15 pulls the cylinder in, 0 pushes it out. */
@@ -209,13 +214,45 @@ public class CylinderMountBlockEntity extends BlockEntity implements BlockEntity
         return paint;
     }
 
-    /** Ties this end to a cylinder, in the paint of the item it came from. Server side. */
-    void link(UUID id, boolean barrel, float tube, @Nullable DyeColor cylinderPaint) {
+    /** Whether the linked cylinder is the copycat version. */
+    public boolean isCopycat() {
+        return copycat;
+    }
+
+    // ----------------------------------------------- the copied look (copycat version)
+
+    private final CopycatLook look = new CopycatLook();
+
+    @Override
+    public CopycatLook look() {
+        return look;
+    }
+
+    @Override
+    public List<? extends CopycatTool> lookMembers() {
+        // Both ends of the cylinder carry its look.
+        CylinderMountBlockEntity other = isLinked() ? partner() : null;
+        return other == null ? List.of(this) : List.of(this, other);
+    }
+
+    @Override
+    public int lookSize() {
+        return 1;
+    }
+
+    @Override
+    public void lookChanged() {
+        changed();
+    }
+
+    /** Ties this end to a cylinder, in the version of the item it came from. Server side. */
+    void link(UUID id, boolean barrel, float tube, @Nullable DyeColor cylinderPaint, boolean copycatCylinder) {
         CylinderLinks.unregister(this);
         linkId = id;
         barrelEnd = barrel;
         tubeLength = tube;
         paint = cylinderPaint;
+        copycat = copycatCylinder;
         driven = false;
         speed = DEFAULT_SPEED;
         inverted = false;
@@ -230,6 +267,7 @@ public class CylinderMountBlockEntity extends BlockEntity implements BlockEntity
         barrelEnd = false;
         driven = false;
         paint = null;
+        copycat = false;
         changed();
     }
 
@@ -488,6 +526,10 @@ public class CylinderMountBlockEntity extends BlockEntity implements BlockEntity
             if (paint != null) {
                 tag.putString("Paint", paint.getSerializedName());
             }
+            if (copycat) {
+                tag.putBoolean("Copycat", true);
+                look.write(tag, registries);
+            }
         }
     }
 
@@ -508,6 +550,8 @@ public class CylinderMountBlockEntity extends BlockEntity implements BlockEntity
         inverted = tag.getBoolean("Inverted");
         signal = tag.getInt("Signal");
         paint = tag.contains("Paint") ? DyeColor.byName(tag.getString("Paint"), null) : null;
+        copycat = tag.getBoolean("Copycat");
+        look.read(tag, registries);
         // Moved by a contraption assembly, or updated from the server: known again at once.
         if (level != null) {
             CylinderLinks.register(this);

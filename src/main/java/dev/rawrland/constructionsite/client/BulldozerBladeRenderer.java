@@ -1,8 +1,6 @@
 package dev.rawrland.constructionsite.client;
 
-import dev.rawrland.constructionsite.content.tool.ToolPaint;
 import javax.annotation.Nullable;
-import net.minecraft.world.item.DyeColor;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -98,7 +96,8 @@ public class BulldozerBladeRenderer implements BlockEntityRenderer<BulldozerBlad
 
         VertexConsumer buffer = bufferSource.getBuffer(RenderType.entityCutoutNoCull(InventoryMenu.BLOCK_ATLAS));
         ToolPainter painter = new ToolPainter(buffer, poseStack.last(), axes, packedLight);
-        drawBlade(painter, height, width, blade.getMount(), ToolPaint.of(blade.getBlockState().getBlock()));
+        drawBlade(painter, height, width, blade.getMount(),
+            ToolPainter.body(blade.getBlockState().getBlock(), blade.look().state()));
 
         // The pile comes last: drawing blocks switches to other buffers, and the
         // painter's buffer must not be used any more after that.
@@ -112,12 +111,11 @@ public class BulldozerBladeRenderer implements BlockEntityRenderer<BulldozerBlad
      * blades and for the blade item (see {@link ToolItemRenderer}), so both
      * always look the same.
      */
-    static void drawBlade(ToolPainter painter, int height, int width, BladeMount mount, @Nullable DyeColor colour) {
-        ToolPainter.Material painted = ToolPainter.body(colour);
+    static void drawBlade(ToolPainter painter, int height, int width, BladeMount mount,
+                          ToolPainter.Material painted) {
         ToolPainter.Material steel = ToolPainter.framed(ToolPainter.DARK_STEEL);
         ToolPainter.Material dark = ToolPainter.plain(ToolPainter.DARK_STEEL);
-        ToolPainter.Material edge = ToolPainter.framed(ToolPainter.edge(colour));
-        drawPlate(painter, height, width * 16.0F, painted, steel, edge);
+        drawPlate(painter, height, width * 16.0F, painted, steel, steel);
         drawMount(painter, mount, height, width * 16.0F, painted, dark);
     }
 

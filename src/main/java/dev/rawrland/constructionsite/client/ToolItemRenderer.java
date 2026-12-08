@@ -12,8 +12,6 @@ import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.DyeColor;
-import dev.rawrland.constructionsite.content.tool.ToolPaint;
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 
 /**
@@ -66,11 +64,12 @@ public final class ToolItemRenderer extends BlockEntityWithoutLevelRenderer {
         ToolPainter painter = new ToolPainter(
             bufferSource.getBuffer(RenderType.entityCutoutNoCull(InventoryMenu.BLOCK_ATLAS)),
             poseStack.last(), ITEM_AXES, packedLight);
-        DyeColor colour = stack.getItem() instanceof BlockItem item ? ToolPaint.of(item.getBlock()) : null;
+        ToolPainter.Material painted = stack.getItem() instanceof BlockItem item
+            ? ToolPainter.body(item.getBlock(), null) : ToolPainter.body(null);
         switch (tool) {
-            case BUCKET -> ExcavatorBucketRenderer.drawBucket(painter, 1, 1, colour);
-            case BLADE -> BulldozerBladeRenderer.drawBlade(painter, 1, 1, BladeMount.CENTRE, colour);
-            case DUMP_BODY -> DumpBodyRenderer.drawEmptyBody(painter, 1, 1, 1, colour);
+            case BUCKET -> ExcavatorBucketRenderer.drawBucket(painter, 1, 1, painted);
+            case BLADE -> BulldozerBladeRenderer.drawBlade(painter, 1, 1, BladeMount.CENTRE, painted);
+            case DUMP_BODY -> DumpBodyRenderer.drawEmptyBody(painter, 1, 1, 1, painted);
         }
     }
 }

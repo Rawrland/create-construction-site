@@ -1,7 +1,5 @@
 package dev.rawrland.constructionsite.client;
 
-import dev.rawrland.constructionsite.content.tool.ToolPaint;
-import net.minecraft.world.item.DyeColor;
 
 import javax.annotation.Nullable;
 
@@ -109,7 +107,8 @@ public class DumpBodyRenderer implements BlockEntityRenderer<DumpBodyBlockEntity
         float openAngle = Math.min(MAX_GATE_ANGLE, Math.max(0.0F, body.getOpenAngle()));
 
         VertexConsumer buffer = bufferSource.getBuffer(RenderType.entityCutoutNoCull(InventoryMenu.BLOCK_ATLAS));
-        drawBody(buffer, poseStack, packedLight, sx, sy, sz, state, body.gateOpenProgress, openAngle);
+        drawBody(buffer, poseStack, packedLight, sx, sy, sz, state,
+            ToolPainter.body(state.getBlock(), body.look().state()), body.gateOpenProgress, openAngle);
 
         // The load comes last: drawing blocks switches to other buffers.
         drawLoad(body, sx, sy, sz, openSide, poseStack, bufferSource, packedLight);
@@ -126,8 +125,8 @@ public class DumpBodyRenderer implements BlockEntityRenderer<DumpBodyBlockEntity
     // a pixel proud, so they do not share a face with the stakes.
 
     /** An empty new body, closed on all sides as it is placed, for the item (see {@link ToolItemRenderer}). */
-    static void drawEmptyBody(ToolPainter painter, int sx, int sy, int sz, @Nullable DyeColor colour) {
-        Parts parts = new Parts(colour);
+    static void drawEmptyBody(ToolPainter painter, int sx, int sy, int sz, ToolPainter.Material painted) {
+        Parts parts = new Parts(painted);
         float w = sx * 16.0F;
         float h = sy * 16.0F;
         float d = sz * 16.0F;
@@ -140,8 +139,8 @@ public class DumpBodyRenderer implements BlockEntityRenderer<DumpBodyBlockEntity
     private static final class Parts {
         final ToolPainter.Material painted;
 
-        Parts(@Nullable DyeColor colour) {
-            painted = ToolPainter.body(colour);
+        Parts(ToolPainter.Material painted) {
+            this.painted = painted;
         }
 
         final ToolPainter.Material steel = ToolPainter.framed(ToolPainter.DARK_STEEL);
@@ -155,8 +154,8 @@ public class DumpBodyRenderer implements BlockEntityRenderer<DumpBodyBlockEntity
     }
 
     private static void drawBody(VertexConsumer buffer, PoseStack poseStack, int light, int sx, int sy, int sz,
-                                 BlockState state, float[] progress, float openAngle) {
-        Parts parts = new Parts(ToolPaint.of(state.getBlock()));
+                                 BlockState state, ToolPainter.Material painted, float[] progress, float openAngle) {
+        Parts parts = new Parts(painted);
         float w = sx * 16.0F;
         float h = sy * 16.0F;
         float d = sz * 16.0F;

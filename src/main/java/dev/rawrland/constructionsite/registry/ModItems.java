@@ -100,8 +100,11 @@ public final class ModItems {
         List<DeferredItem<HydraulicCylinderItem>> versions = new ArrayList<>();
         for (net.minecraft.world.item.DyeColor colour : dev.rawrland.constructionsite.content.tool.ToolPaint.VERSIONS) {
             versions.add(ITEMS.register(dev.rawrland.constructionsite.content.tool.ToolPaint.id(colour, "hydraulic_cylinder"),
-                () -> new HydraulicCylinderItem(colour, new Item.Properties())));
+                () -> new HydraulicCylinderItem(colour, false, new Item.Properties())));
         }
+        // The copycat version comes last, as for the tools (ModBlocks.paintedWithCopycat).
+        versions.add(ITEMS.register(dev.rawrland.constructionsite.content.tool.ToolPaint.COPYCAT_PREFIX + "hydraulic_cylinder",
+            () -> new HydraulicCylinderItem(null, true, new Item.Properties())));
         return new PaintedItems<>(versions);
     }
 

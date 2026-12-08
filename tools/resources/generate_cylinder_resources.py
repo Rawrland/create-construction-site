@@ -17,7 +17,7 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True  # no __pycache__ folder next to the scripts
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from generate_paint_resources import DYES, Out, dye_recipes, name as dye_name, splashing, tag as write_tag  # noqa: E402
+from generate_paint_resources import DYES, Out, copycat_recipes, dye_recipes, name as dye_name, splashing, tag as write_tag  # noqa: E402
 
 MOD = "create_construction_site"
 FACES = ("north", "east", "south", "west", "up", "down")
@@ -92,8 +92,14 @@ def painted_cylinders(root):
         out.assets(f"models/item/{item}.json", model)
         lang[f"item.{MOD}.{item}"] = f"{dye_name(dye)} Hydraulic Cylinder"
         dye_recipes(out, f"{MOD}:hydraulic_cylinders", dye, f"{MOD}:{item}", f"{MOD}:dyed_hydraulic_cylinder")
+    # The copycat version (add-copycat-tools): its collars show Create's empty copycat.
+    model = json.loads(json.dumps(bare))
+    model["textures"]["brass"] = "create:block/copycat_base"
+    out.assets("models/item/copycat_hydraulic_cylinder.json", {"render_type": "minecraft:cutout", **model})
+    lang[f"item.{MOD}.copycat_hydraulic_cylinder"] = "Copycat Hydraulic Cylinder"
+    copycat_recipes(out, "hydraulic_cylinder")
     write_tag(out, MOD, "item/hydraulic_cylinders", ids)
-    write_tag(out, MOD, "item/painted_hydraulic_cylinders", ids[1:])
+    write_tag(out, MOD, "item/painted_hydraulic_cylinders", ids[1:] + [f"{MOD}:copycat_hydraulic_cylinder"])
     splashing(out, "washing_hydraulic_cylinder", f"{MOD}:painted_hydraulic_cylinders", f"{MOD}:hydraulic_cylinder")
     lang_path.write_text(json.dumps(lang, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print("wrote the painted Hydraulic Cylinders")

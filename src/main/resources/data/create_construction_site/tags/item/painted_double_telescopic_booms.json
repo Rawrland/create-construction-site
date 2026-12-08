@@ -16,6 +16,71 @@
     "create_construction_site:blue_double_telescopic_boom",
     "create_construction_site:purple_double_telescopic_boom",
     "create_construction_site:magenta_double_telescopic_boom",
-    "create_construction_site:pink_double_telescopic_boom"
+    "create_construction_site:pink_double_telescopic_boom",
+    {
+      "id": "create_construction_site:maroon_double_telescopic_boom",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:rose_double_telescopic_boom",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:coral_double_telescopic_boom",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:indigo_double_telescopic_boom",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:navy_double_telescopic_boom",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:slate_double_telescopic_boom",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:olive_double_telescopic_boom",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:amber_double_telescopic_boom",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:beige_double_telescopic_boom",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:teal_double_telescopic_boom",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:mint_double_telescopic_boom",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:aqua_double_telescopic_boom",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:verdant_double_telescopic_boom",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:forest_double_telescopic_boom",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:ginger_double_telescopic_boom",
+      "required": false
+    },
+    {
+      "id": "create_construction_site:tan_double_telescopic_boom",
+      "required": false
+    },
+    "create_construction_site:copycat_double_telescopic_boom"
   ]
 }

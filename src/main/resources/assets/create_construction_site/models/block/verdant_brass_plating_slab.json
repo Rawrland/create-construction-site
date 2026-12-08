@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab",
+  "textures": {
+    "bottom": "create_construction_site:block/painted_steel_verdant",
+    "top": "create_construction_site:block/painted_steel_verdant",
+    "side": "create_construction_site:block/painted_steel_verdant"
+  }
+}

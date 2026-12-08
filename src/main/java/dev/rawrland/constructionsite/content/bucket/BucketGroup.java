@@ -1,5 +1,7 @@
 package dev.rawrland.constructionsite.content.bucket;
 
+import dev.rawrland.constructionsite.content.tool.CopycatRules;
+import dev.rawrland.constructionsite.content.tool.CopycatToolBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
@@ -13,6 +15,7 @@ import java.util.Comparator;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -215,6 +218,18 @@ public final class BucketGroup {
             if (box != null && level.getBlockEntity(pos) instanceof ExcavatorBucketBlockEntity bucket && bucket.isDoorBucket()) {
                 doorOf.put(box, true);
             }
+        }
+
+        // Before the old sizes are overwritten: a joined copycat tool has one look.
+        if (startState.getBlock() instanceof CopycatToolBlock) {
+            Map<Box, List<ExcavatorBucketBlockEntity>> tools = new LinkedHashMap<>();
+            for (BlockPos pos : ordered) {
+                Box box = assigned.get(pos);
+                if (box != null && level.getBlockEntity(pos) instanceof ExcavatorBucketBlockEntity tool) {
+                    tools.computeIfAbsent(box, b -> new ArrayList<>()).add(tool);
+                }
+            }
+            CopycatRules.share(level, start, tools.values());
         }
 
         // 4. Tell every block what it now belongs to.

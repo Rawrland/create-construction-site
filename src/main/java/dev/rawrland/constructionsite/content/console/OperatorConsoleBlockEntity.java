@@ -3,9 +3,13 @@ package dev.rawrland.constructionsite.content.console;
 import com.simibubi.create.Create;
 import com.simibubi.create.content.redstone.link.IRedstoneLinkable;
 import com.simibubi.create.content.redstone.link.RedstoneLinkNetworkHandler.Frequency;
+import dev.rawrland.constructionsite.content.tool.CopycatLook;
+import dev.rawrland.constructionsite.content.tool.CopycatRules;
+import dev.rawrland.constructionsite.content.tool.CopycatTool;
 import dev.rawrland.constructionsite.registry.ModBlockEntities;
 import dev.ryanhcode.sable.companion.SableCompanion;
 import java.util.Arrays;
+import java.util.List;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.createmod.catnip.data.Couple;
@@ -32,7 +36,7 @@ import net.minecraft.world.phys.Vec3;
  * The server does the moving and tells the clients. Each control takes part in Create's
  * Redstone Link network as a transmitter (see docs/notes/create-redstone-link.md).
  */
-public class OperatorConsoleBlockEntity extends BlockEntity {
+public class OperatorConsoleBlockEntity extends BlockEntity implements CopycatTool {
 
     /** Seconds a held key takes to move a lever from one end to the other. */
     static final double FULL_TRAVEL_SECONDS = 1.5;
@@ -248,6 +252,40 @@ public class OperatorConsoleBlockEntity extends BlockEntity {
         super.onChunkUnloaded();
     }
 
+    // ----------------------------------------------- the copied look (copycat version)
+
+    private final CopycatLook look = new CopycatLook();
+
+    @Override
+    public CopycatLook look() {
+        return look;
+    }
+
+    @Override
+    public List<? extends CopycatTool> lookMembers() {
+        return List.of(this);
+    }
+
+    @Override
+    public int lookSize() {
+        return 1;
+    }
+
+    @Override
+    public void lookChanged() {
+        changed();
+    }
+
+    /** The look for the block model, in the players' games. */
+    @Override
+    public net.neoforged.neoforge.client.model.data.ModelData getModelData() {
+        if (look.state() == null) {
+            return net.neoforged.neoforge.client.model.data.ModelData.EMPTY;
+        }
+        return net.neoforged.neoforge.client.model.data.ModelData.builder()
+            .with(dev.rawrland.constructionsite.client.CopycatPartsModel.LOOK, look.state()).build();
+    }
+
     private void changed() {
         setChanged();
         if (level != null) {
@@ -269,6 +307,7 @@ public class OperatorConsoleBlockEntity extends BlockEntity {
                 tag.put(frequencyTag(slot), frequencies[slot].save(registries));
             }
         }
+        look.write(tag, registries);
     }
 
     /** Named by control, so a later change of the layout does not shuffle saved frequencies. */
@@ -296,6 +335,11 @@ public class OperatorConsoleBlockEntity extends BlockEntity {
         }
         if (rejoin) {
             joinNetwork();
+        }
+        BlockState shown = look.state();
+        look.read(tag, registries);
+        if (shown != look.state()) {
+            CopycatRules.redraw(this);
         }
     }
 

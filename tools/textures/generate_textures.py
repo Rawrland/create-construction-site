@@ -27,7 +27,9 @@ from PIL import Image
 
 # --- palettes -----------------------------------------------------------------
 # Yellow paint, light to dark.
-Y = ["#f5cf63", "#e6b445", "#d39e33", "#bd8828", "#9c6d1f", "#7a5418", "#553a10"]
+# Shifted 4 degrees toward yellow and a touch lighter (owner, 6 December 2026: it read as orange
+# next to orange and amber); was ["#f5cf63", "#e6b445", "#d39e33", "#bd8828", "#9c6d1f", "#7a5418", "#553a10"].
+Y = ["#f6db6d", "#e7c24e", "#d5ac3b", "#c5982a", "#a57c21", "#83611a", "#5e4512"]
 # Steel, from Create's industrial iron block, light to dark.
 S = ["#c9c7c4", "#989797", "#757171", "#676161", "#595858", "#4f4f4f", "#444444", "#3f3e42", "#353438", "#2b2b2e"]
 BLACK = ["#3a3a3c", "#2e2e30", "#252527", "#1c1c1e"]
@@ -35,14 +37,26 @@ BLACK = ["#3a3a3c", "#2e2e30", "#252527", "#1c1c1e"]
 RED = ["#d44a3c", "#b8352b", "#9c2a22", "#7a1f19"]
 WHITE = ["#f2f1ec", "#e2e0d9", "#cfccc3", "#b5b1a6"]
 
-# Paint colours, one per Minecraft dye: the middle shade (index 2 of the palette).
-# Chosen as machine paint (a bit deeper than Minecraft's wool), Create-like and not too bright.
-DYES = {
-    "white": "#d9d8d2", "light_gray": "#a4a5a2", "gray": "#787d82", "black": "#34353a",
-    "brown": "#7d5536", "red": "#b3362c", "orange": "#d97a22", "yellow": None,
-    "lime": "#80b532", "green": "#4f7a2c", "cyan": "#2b8c92", "light_blue": "#4f9fd2",
-    "blue": "#33509f", "purple": "#76429f", "magenta": "#ab459f", "pink": "#dc8aa5",
-}
+# Paint colours, one per dye: the middle shade (index 2 of the palette); None for the construction
+# yellow, which is the Y palette itself. Read from docs/notes/paint-colours.md, which says how the
+# colours were chosen and the rules for new ones (owner, 6 December 2026).
+PAINT_COLOURS = Path(__file__).resolve().parents[2] / "docs" / "notes" / "paint-colours.md"
+
+
+def read_paint_colours(path=PAINT_COLOURS):
+    """The table between the paint-table markers: | paint | #base or Y | notes |."""
+    text = path.read_text(encoding="utf-8")
+    table = text[text.index("<!-- paint-table:start -->"):text.index("<!-- paint-table:end -->")]
+    dyes = {}
+    for line in table.splitlines():
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) < 2 or cells[0] in ("Paint", "") or cells[0].startswith("-"):
+            continue
+        dyes[cells[0]] = None if cells[1] == "Y" else cells[1].lower()
+    return dyes
+
+
+DYES = read_paint_colours()
 
 
 def _hls(h):
@@ -57,19 +71,36 @@ def _hex(h, l, s):
     return "#%02x%02x%02x" % (round(r * 255), round(g * 255), round(b * 255))
 
 
+def paint_shade(base, dl, paint=True):
+    """A shade of a paint: dl lighter (positive) or darker (negative) than its base, by the rules in
+    docs/notes/paint-colours.md: very light and very dark paints get 3/4 of the spread, and on light
+    paints (lightness over 0.6) the darker shades lose saturation, down to half, so the outline is
+    a darker tone of the paint and not a vivid stripe. paint False (the bare metals, which share the
+    brass's sheen) leaves out the last rule."""
+    h, l, s = _hls(base)
+    spread = 0.75 if l > 0.75 or l < 0.25 else 1.0
+    if paint and dl < 0 and l > 0.6:
+        s *= max(0.5, 1 + dl * 1.6)
+    return _hex(h, l + dl * spread, s)
+
+
+def _hls_l(h):
+    import colorsys
+    h = h.lstrip("#")
+    return colorsys.rgb_to_hls(*(int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)))[1]
+
+
+# How much lighter or darker each of the seven paint shades is than the middle one: the steps of the
+# yellow paint as first drawn, kept fixed so the other paints do not move when the yellow is tuned.
+PAINT_STEPS = [_hls_l(c) - _hls_l("#d39e33")
+               for c in ["#f5cf63", "#e6b445", "#d39e33", "#bd8828", "#9c6d1f", "#7a5418", "#553a10"]]
+
+
 def paint_palette(name):
     """Seven shades of one paint colour, light to dark, spaced like the yellow paint."""
     if DYES[name] is None:
         return Y
-    h, l, s = _hls(DYES[name])
-    base_l = _hls(Y[2])[1]
-    out = []
-    for shade in Y:
-        dl = _hls(shade)[1] - base_l
-        # Very light or very dark paints get less spread, so white stays white and black stays black.
-        spread = 0.75 if l > 0.75 or l < 0.25 else 1.0
-        out.append(_hex(h, l + dl * spread, s))
-    return out
+    return [paint_shade(DYES[name], dl) for dl in PAINT_STEPS]
 
 
 def rgb(h):
@@ -237,10 +268,7 @@ def sheen_colour(brass_colour, base):
     material's own colour (base) as it is than BRASS_MAIN. base None is bare brass (as it is)."""
     if base is None:
         return brass_colour
-    h, l, s = _hls(base)
-    dl = _hls(brass_colour)[1] - _hls(BRASS_MAIN)[1]
-    spread = 0.75 if l > 0.75 or l < 0.25 else 1.0
-    return _hex(h, l + dl * spread, s)
+    return paint_shade(base, _hls(brass_colour)[1] - _hls(BRASS_MAIN)[1], base in DYES.values())
 
 
 def sheen_fill(base=None):
@@ -843,6 +871,8 @@ def auto_hook_link_panel(base=None):
 
 
 TEXTURES["auto_hook_link_panel"] = auto_hook_link_panel
+# The copycat hooks: dark steel around the badge and at the bottom (the pads and the badge stay).
+TEXTURES["auto_hook_link_panel_copycat"] = lambda: auto_hook_link_panel(S[7])
 TEXTURES["auto_hook_lamp_on"] = lambda: auto_hook_lamp(True)
 TEXTURES["auto_hook_lamp_off"] = lambda: auto_hook_lamp(False)
 TEXTURES["auto_hook_cheek"] = auto_hook_cheek

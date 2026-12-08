@@ -3,6 +3,7 @@ package dev.rawrland.constructionsite.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import javax.annotation.Nullable;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.world.phys.Vec3;
 
@@ -24,6 +25,8 @@ final class PlatedSurface {
     /** How wide the frame round a surface is, in pixels: the texture's outline plus its bevel. */
     static final float BORDER = 2.0F;
     static final float TILE = 16.0F;
+    /** How much of a connected texture's edge is kept at a surface's real edge, in pixels: the frame of Create's casings. */
+    private static final float CONNECTED_BORDER = 5.0F;
 
     private final VertexConsumer buffer;
     private final PoseStack.Pose pose;
@@ -31,6 +34,9 @@ final class PlatedSurface {
     private int red = 255;
     private int green = 255;
     private int blue = 255;
+    private boolean turned;
+    @Nullable
+    private ConnectedLook connected;
     // The plane: origin, one pixel along a, one pixel along b, the normal.
     private float ox, oy, oz, ax, ay, az, bx, by, bz, nx, ny, nz;
 
@@ -73,10 +79,27 @@ final class PlatedSurface {
         return this;
     }
 
+    /** True lays the fill's texture on its side: its "up" then runs along a instead of b (a lying log on a copycat tool). */
+    PlatedSurface turned(boolean turned) {
+        this.turned = turned;
+        return this;
+    }
+
+    /** The connected textures to draw surfaces with from now on (a copied casing), or null for none. */
+    PlatedSurface connected(@Nullable ConnectedLook connected) {
+        this.connected = connected;
+        return this;
+    }
+
     // ------------------------------------------------------------ plain tiling
 
     /** A rectangle covered with one texture, repeated once per block on the plane's grid, never stretched. */
     void fill(TextureAtlasSprite sprite, float a0, float a1, float b0, float b1) {
+        if (connected != null) {
+            // Surrounded on all sides: the texture's inside, without a frame.
+            tiles(ConnectedLook.ALL, a0, a1, b0, b1);
+            return;
+        }
         if (a1 - a0 < 0.001F || b1 - b0 < 0.001F) {
             return;
         }
@@ -86,6 +109,12 @@ final class PlatedSurface {
             for (float bFrom = b0; bFrom < b1 - 0.001F; ) {
                 float bTileStart = (float) Math.floor(bFrom / TILE + 0.0001F) * TILE;
                 float bTo = Math.min(b1, bTileStart + TILE);
+                if (turned) {
+                    turnedRegion(sprite, aFrom, aTo, bFrom, bTo,
+                        bFrom - bTileStart, bTo - bTileStart, TILE - (aFrom - aTileStart), TILE - (aTo - aTileStart));
+                    bFrom = bTo;
+                    continue;
+                }
                 // Texel columns from the left, texel rows from the top (the texture's top is up).
                 region(sprite, aFrom, aTo, bFrom, bTo,
                     aFrom - aTileStart, aTo - aTileStart, TILE - (bTo - bTileStart), TILE - (bFrom - bTileStart));
@@ -152,6 +181,11 @@ final class PlatedSurface {
               boolean left, boolean right, boolean bottom, boolean top,
               boolean innerBottomLeft, boolean innerBottomRight, boolean innerTopLeft, boolean innerTopRight) {
         if (a1 - a0 < 0.001F || b1 - b0 < 0.001F) {
+            return;
+        }
+        if (connected != null) {
+            connectedCell(a0, a1, b0, b1, left, right, bottom, top,
+                innerBottomLeft, innerBottomRight, innerTopLeft, innerTopRight);
             return;
         }
         if (m.frame() == null) {
@@ -253,6 +287,10 @@ final class PlatedSurface {
      * corners straight from the frame texture's corners, its sides as clean edge strips.
      */
     void ring(ToolPainter.Material m, float a0, float a1, float b0, float b1, float w) {
+        if (connected != null) {
+            connectedFrame(a0, a1, b0, b1, w, w, true, true, true, true);
+            return;
+        }
         if (m.frame() == null) {
             fill(m.fill(), a0, a1, b0, b0 + w);
             fill(m.fill(), a0, a1, b1 - w, b1);
@@ -270,6 +308,129 @@ final class PlatedSurface {
         edge(m, a0 + w, a1 - w, b0, b0 + w, false, true);
         edge(m, a0, a0 + w, b0 + w, b1 - w, true, true);
         edge(m, a1 - w, a1, b0 + w, b1 - w, true, false);
+    }
+
+    // ------------------------------------------------------ connected textures
+
+    /**
+     * As {@link #cell}, with a copied block's connected textures: its inside across the middle, its frame
+     * along the open edges. The frame lies at the surface's real edge, also where that is not the edge of a
+     * block (inside the bucket), so it is never cut off.
+     */
+    private void connectedCell(float a0, float a1, float b0, float b1,
+                               boolean left, boolean right, boolean bottom, boolean top,
+                               boolean innerBottomLeft, boolean innerBottomRight, boolean innerTopLeft, boolean innerTopRight) {
+        float ba = Math.min(CONNECTED_BORDER, (a1 - a0) / (left && right ? 2.0F : 1.0F));
+        float bb = Math.min(CONNECTED_BORDER, (b1 - b0) / (bottom && top ? 2.0F : 1.0F));
+        connectedFrame(a0, a1, b0, b1, ba, bb, left, right, bottom, top);
+        float ia0 = left ? a0 + ba : a0;
+        float ia1 = right ? a1 - ba : a1;
+        float ib0 = bottom ? b0 + bb : b0;
+        float ib1 = top ? b1 - bb : b1;
+
+        // The middle, with a corner of frame where the outline turns inward.
+        float d = Math.min(CONNECTED_BORDER, Math.min((ia1 - ia0) / 2.0F, (ib1 - ib0) / 2.0F));
+        float midB0 = innerBottomLeft || innerBottomRight ? ib0 + d : ib0;
+        float midB1 = innerTopLeft || innerTopRight ? ib1 - d : ib1;
+        tiles(ConnectedLook.ALL, ia0, ia1, midB0, midB1);
+        tiles(ConnectedLook.ALL, innerBottomLeft ? ia0 + d : ia0, innerBottomRight ? ia1 - d : ia1, ib0, midB0);
+        tiles(ConnectedLook.ALL, innerTopLeft ? ia0 + d : ia0, innerTopRight ? ia1 - d : ia1, midB1, ib1);
+        if (innerBottomLeft) {
+            area(ConnectedLook.ALL & ~ConnectedLook.BOTTOM_LEFT, ia0, ia0 + d, ib0, midB0, 0, d, TILE - d, TILE);
+        }
+        if (innerBottomRight) {
+            area(ConnectedLook.ALL & ~ConnectedLook.BOTTOM_RIGHT, ia1 - d, ia1, ib0, midB0, TILE - d, TILE, TILE - d, TILE);
+        }
+        if (innerTopLeft) {
+            area(ConnectedLook.ALL & ~ConnectedLook.TOP_LEFT, ia0, ia0 + d, midB1, ib1, 0, d, 0, d);
+        }
+        if (innerTopRight) {
+            area(ConnectedLook.ALL & ~ConnectedLook.TOP_RIGHT, ia1 - d, ia1, midB1, ib1, TILE - d, TILE, 0, d);
+        }
+    }
+
+    /** The frame along the open edges of a rectangle, wa wide at its left and right and wb at its bottom and top. */
+    private void connectedFrame(float a0, float a1, float b0, float b1, float wa, float wb,
+                                boolean left, boolean right, boolean bottom, boolean top) {
+        int noLeft = ConnectedLook.ALL & ~(ConnectedLook.LEFT | ConnectedLook.BOTTOM_LEFT | ConnectedLook.TOP_LEFT);
+        int noRight = ConnectedLook.ALL & ~(ConnectedLook.RIGHT | ConnectedLook.BOTTOM_RIGHT | ConnectedLook.TOP_RIGHT);
+        int noBottom = ConnectedLook.ALL & ~(ConnectedLook.BOTTOM | ConnectedLook.BOTTOM_LEFT | ConnectedLook.BOTTOM_RIGHT);
+        int noTop = ConnectedLook.ALL & ~(ConnectedLook.TOP | ConnectedLook.TOP_LEFT | ConnectedLook.TOP_RIGHT);
+        float ia0 = left ? a0 + wa : a0;
+        float ia1 = right ? a1 - wa : a1;
+        float ib0 = bottom ? b0 + wb : b0;
+        float ib1 = top ? b1 - wb : b1;
+        // Sides, block by block along the edge.
+        for (float from = ib0; from < ib1 - 0.001F; ) {
+            float start = (float) Math.floor(from / TILE + 0.0001F) * TILE;
+            float to = Math.min(ib1, start + TILE);
+            if (left) {
+                area(noLeft, a0, ia0, from, to, 0, wa, TILE - (to - start), TILE - (from - start));
+            }
+            if (right) {
+                area(noRight, ia1, a1, from, to, TILE - wa, TILE, TILE - (to - start), TILE - (from - start));
+            }
+            from = to;
+        }
+        for (float from = ia0; from < ia1 - 0.001F; ) {
+            float start = (float) Math.floor(from / TILE + 0.0001F) * TILE;
+            float to = Math.min(ia1, start + TILE);
+            if (bottom) {
+                area(noBottom, from, to, b0, ib0, from - start, to - start, TILE - wb, TILE);
+            }
+            if (top) {
+                area(noTop, from, to, ib1, b1, from - start, to - start, 0, wb);
+            }
+            from = to;
+        }
+        // Corners.
+        if (left && bottom) {
+            area(noLeft & noBottom, a0, ia0, b0, ib0, 0, wa, TILE - wb, TILE);
+        }
+        if (right && bottom) {
+            area(noRight & noBottom, ia1, a1, b0, ib0, TILE - wa, TILE, TILE - wb, TILE);
+        }
+        if (left && top) {
+            area(noLeft & noTop, a0, ia0, ib1, b1, 0, wa, 0, wb);
+        }
+        if (right && top) {
+            area(noRight & noTop, ia1, a1, ib1, b1, TILE - wa, TILE, 0, wb);
+        }
+    }
+
+    /** A rectangle covered with one tile of the connected textures, repeated once per block. */
+    private void tiles(int neighbours, float a0, float a1, float b0, float b1) {
+        for (float aFrom = a0; aFrom < a1 - 0.001F; ) {
+            float aStart = (float) Math.floor(aFrom / TILE + 0.0001F) * TILE;
+            float aTo = Math.min(a1, aStart + TILE);
+            for (float bFrom = b0; bFrom < b1 - 0.001F; ) {
+                float bStart = (float) Math.floor(bFrom / TILE + 0.0001F) * TILE;
+                float bTo = Math.min(b1, bStart + TILE);
+                area(neighbours, aFrom, aTo, bFrom, bTo,
+                    aFrom - aStart, aTo - aStart, TILE - (bTo - bStart), TILE - (bFrom - bStart));
+                bFrom = bTo;
+            }
+            aFrom = aTo;
+        }
+    }
+
+    /** As {@link #region}, from a tile of the connected textures. */
+    private void area(int neighbours, float a0, float a1, float b0, float b1,
+                      float c0, float c1, float r0, float r1) {
+        if (a1 - a0 < 0.001F || b1 - b0 < 0.001F) {
+            return;
+        }
+        float[] tile = connected.tile(neighbours);
+        float uSpan = tile[1] - tile[0];
+        float vSpan = tile[3] - tile[2];
+        float u0 = tile[0] + uSpan * c0 / TILE;
+        float u1 = tile[0] + uSpan * c1 / TILE;
+        float vHigh = tile[2] + vSpan * r0 / TILE;
+        float vLow = tile[2] + vSpan * r1 / TILE;
+        vertex(a0, b0, u0, vLow);
+        vertex(a1, b0, u1, vLow);
+        vertex(a1, b1, u1, vHigh);
+        vertex(a0, b1, u0, vHigh);
     }
 
     /** A thin row of fill with an outline dot at its left end, its right end, or both. */
@@ -308,6 +469,21 @@ final class PlatedSurface {
         vertex(a1, b0, u1, vLow);
         vertex(a1, b1, u1, vHigh);
         vertex(a0, b1, u0, vHigh);
+    }
+
+    /** As region, with the texture on its side: texel columns c0 to c1 across b, texel rows r0 to r1 across a. */
+    private void turnedRegion(TextureAtlasSprite sprite, float a0, float a1, float b0, float b1,
+                              float c0, float c1, float r0, float r1) {
+        float uSpan = sprite.getU1() - sprite.getU0();
+        float vSpan = sprite.getV1() - sprite.getV0();
+        float u0 = sprite.getU0() + uSpan * c0 / TILE;
+        float u1 = sprite.getU0() + uSpan * c1 / TILE;
+        float v0 = sprite.getV0() + vSpan * r0 / TILE;
+        float v1 = sprite.getV0() + vSpan * r1 / TILE;
+        vertex(a0, b0, u0, v0);
+        vertex(a1, b0, u0, v1);
+        vertex(a1, b1, u1, v1);
+        vertex(a0, b1, u1, v0);
     }
 
     private void vertex(float a, float b, float u, float v) {

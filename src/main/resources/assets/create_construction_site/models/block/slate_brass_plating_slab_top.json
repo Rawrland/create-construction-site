@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab_top",
+  "textures": {
+    "bottom": "create_construction_site:block/painted_steel_slate",
+    "top": "create_construction_site:block/painted_steel_slate",
+    "side": "create_construction_site:block/painted_steel_slate"
+  }
+}

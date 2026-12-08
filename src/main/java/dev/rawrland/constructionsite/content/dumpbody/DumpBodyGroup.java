@@ -1,5 +1,7 @@
 package dev.rawrland.constructionsite.content.dumpbody;
 
+import dev.rawrland.constructionsite.content.tool.CopycatRules;
+import dev.rawrland.constructionsite.content.tool.CopycatToolBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
@@ -12,6 +14,7 @@ import java.util.Comparator;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -175,6 +178,18 @@ public final class DumpBodyGroup {
             for (BlockPos member : box.positions()) {
                 assigned.put(member, box);
             }
+        }
+
+        // Before the old sizes are overwritten: a joined copycat tool has one look.
+        if (startState.getBlock() instanceof CopycatToolBlock) {
+            Map<Box, List<DumpBodyBlockEntity>> tools = new LinkedHashMap<>();
+            for (BlockPos pos : ordered) {
+                Box box = assigned.get(pos);
+                if (box != null && level.getBlockEntity(pos) instanceof DumpBodyBlockEntity tool) {
+                    tools.computeIfAbsent(box, b -> new ArrayList<>()).add(tool);
+                }
+            }
+            CopycatRules.share(level, start, tools.values());
         }
 
         // 4. Tell every block what it now belongs to. All blocks of a box take the same

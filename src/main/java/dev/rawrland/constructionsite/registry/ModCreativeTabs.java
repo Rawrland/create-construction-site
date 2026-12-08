@@ -88,7 +88,7 @@ public final class ModCreativeTabs {
     /** The coloured versions of a painted item, without the bare one, for the creative search only. */
     private static void colours(CreativeModeTab.Output output, PaintedItems<?> painted) {
         for (int i = 1; i < painted.all().size(); i++) {
-            output.accept(painted.all().get(i).get(), CreativeModeTab.TabVisibility.SEARCH_TAB_ONLY);
+            output.accept(painted.pickerOrder().get(i).get(), CreativeModeTab.TabVisibility.SEARCH_TAB_ONLY);
         }
     }
 

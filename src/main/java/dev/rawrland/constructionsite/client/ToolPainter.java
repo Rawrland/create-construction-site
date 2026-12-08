@@ -5,13 +5,18 @@ import net.minecraft.world.item.DyeColor;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.simibubi.create.AllBlocks;
 import dev.rawrland.constructionsite.CreateConstructionSite;
 import dev.rawrland.constructionsite.content.bucket.BucketGroup;
+import dev.rawrland.constructionsite.content.tool.CopycatToolBlock;
+import dev.rawrland.constructionsite.content.tool.ToolPaint;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.Vec3i;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * Draws the mod's tools in code: flat faces and boxes with textures.
@@ -36,8 +41,33 @@ import net.minecraft.world.inventory.InventoryMenu;
  */
 final class ToolPainter {
 
-    /** A material: its plain fill and its framed block texture. A frame of null means no frame is drawn. */
-    record Material(TextureAtlasSprite fill, TextureAtlasSprite frame) {
+    /**
+     * A material: its plain fill and its framed block texture. A frame of null means no frame is drawn.
+     * With a copied look (copycat tools) every side shows that block's own texture instead.
+     */
+    record Material(TextureAtlasSprite fill, @Nullable TextureAtlasSprite frame, @Nullable CopiedLook copied) {
+        Material(TextureAtlasSprite fill, @Nullable TextureAtlasSprite frame) {
+            this(fill, frame, null);
+        }
+    }
+
+    /**
+     * The body of a copycat tool without a look: Create's own empty copycat, so it matches all the others
+     * (owner, 7 December 2026). Taken from the installed Create, not part of this mod.
+     */
+    static Material copycatBody() {
+        return copied(AllBlocks.COPYCAT_BASE.getDefaultState());
+    }
+
+    /** The body of a copycat tool that looks like the given block: its texture once per block, like those blocks side by side. */
+    static Material copied(BlockState state) {
+        // The mod's own platings: one frame round the whole surface, exactly as on a painted tool.
+        String plating = MetalBlockTextures.platingOf(state);
+        if (plating != null) {
+            return framed(plating);
+        }
+        CopiedLook look = CopiedLook.of(state);
+        return new Material(look.side(1, 1).sprite(), null, look);
     }
 
     /*
@@ -52,14 +82,20 @@ final class ToolPainter {
     }
 
     /**
-     * The working edges (teeth, the blade's cutting edge): Dark Steel Plating on every version,
-     * bare or painted, so the bare tools match the painted ones (owner, 20 October 2026).
+     * The body of a tool by its block: its plating or paint, or on a copycat version the block it looks like
+     * (null: no look yet). Everything else on a tool never changes (owner, 7 December 2026).
      */
-    static String edge(@Nullable DyeColor colour) {
-        return DARK_STEEL;
+    static Material body(Block block, @Nullable BlockState copied) {
+        if (block instanceof CopycatToolBlock) {
+            return copied == null ? copycatBody() : copied(copied);
+        }
+        return body(ToolPaint.of(block));
     }
 
-    /** Dark Steel Plating: frames, plates, pins and hinges. */
+    /**
+     * Dark Steel Plating: frames, plates, pins and hinges, and the working edges (teeth, the blade's cutting
+     * edge) on every version, so the bare tools match the painted ones (owner, 20 October 2026).
+     */
     static final String DARK_STEEL = MetalBlockTextures.DARK_STEEL;
 
     // Box faces, for leaving faces out of a box.
@@ -130,6 +166,24 @@ final class ToolPainter {
         };
     }
 
+    /** The material as it shows on a face: for a copied look that side's texture, tint and direction. */
+    private Material on(Material m, int axis, int facing) {
+        return on(surface, m, axis, facing, CopiedLook.WHITE);
+    }
+
+    /** As above, for anything drawn with a plated surface, tinted with a colour on top. */
+    static Material on(PlatedSurface surface, Material m, int axis, int facing, int[] colour) {
+        if (m.copied() == null) {
+            surface.colour(colour).turned(false).connected(null);
+            return m;
+        }
+        CopiedLook.Side side = m.copied().side(axis, facing);
+        int[] tint = side.tint();
+        surface.colour(new int[] {tint[0] * colour[0] / 255, tint[1] * colour[1] / 255, tint[2] * colour[2] / 255})
+            .turned(side.turned()).connected(side.connected());
+        return new Material(side.sprite(), null);
+    }
+
     // ------------------------------------------------------------ plain tiling
 
     /**
@@ -139,14 +193,14 @@ final class ToolPainter {
      */
     void face(TextureAtlasSprite sprite, int axis, int facing, float at,
               float a0, float a1, float b0, float b1) {
-        plane(axis, facing, at).fill(sprite, a0, a1, b0, b1);
+        plane(axis, facing, at).colour(CopiedLook.WHITE).turned(false).connected(null).fill(sprite, a0, a1, b0, b1);
     }
 
     // ---------------------------------------------------------- connected look
 
     /** A rectangular surface of a material, with a frame all around. */
     void rect(Material m, int axis, int facing, float at, float a0, float a1, float b0, float b1) {
-        plane(axis, facing, at).rect(m, a0, a1, b0, b1);
+        plane(axis, facing, at).rect(on(m, axis, facing), a0, a1, b0, b1);
     }
 
     /**
@@ -155,7 +209,7 @@ final class ToolPainter {
      * (see {@link PlatedSurface#panel}).
      */
     void panel(Material m, int axis, int facing, float at, float[] aEdges, float[] bEdges, boolean[][] filled) {
-        plane(axis, facing, at).panel(m, aEdges, bEdges, filled);
+        plane(axis, facing, at).panel(on(m, axis, facing), aEdges, bEdges, filled);
     }
 
     /**
@@ -163,18 +217,18 @@ final class ToolPainter {
      * for rims too thin to hold a frame and a fill, such as the bucket's front ring.
      */
     void outline(Material m, int axis, int facing, float at, float a0, float a1, float b0, float b1) {
-        plane(axis, facing, at).outline(m, a0, a1, b0, b1);
+        plane(axis, facing, at).outline(on(m, axis, facing), a0, a1, b0, b1);
     }
 
     /** A strip along one edge of a surface, in the look of the material's frame there (PlatedSurface#edge). */
     void edge(Material m, int axis, int facing, float at, float a0, float a1, float b0, float b1,
               boolean acrossA, boolean edgeAtLow) {
-        plane(axis, facing, at).edge(m, a0, a1, b0, b1, acrossA, edgeAtLow);
+        plane(axis, facing, at).edge(on(m, axis, facing), a0, a1, b0, b1, acrossA, edgeAtLow);
     }
 
     /** Only the frame of a rectangle, width w all round (PlatedSurface#ring). */
     void ring(Material m, int axis, int facing, float at, float a0, float a1, float b0, float b1, float w) {
-        plane(axis, facing, at).ring(m, a0, a1, b0, b1, w);
+        plane(axis, facing, at).ring(on(m, axis, facing), a0, a1, b0, b1, w);
     }
 
     // ------------------------------------------------------------------- boxes

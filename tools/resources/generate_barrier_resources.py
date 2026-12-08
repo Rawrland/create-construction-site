@@ -10,6 +10,10 @@ import json
 import sys
 from pathlib import Path
 
+sys.dont_write_bytecode = True  # no __pycache__ folder next to the scripts
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from paint_dyes import finish, plain_ids  # noqa: E402
+
 MOD = "create_construction_site"
 
 
@@ -462,8 +466,10 @@ def main(root):
     # The fence is metal: mined fastest with a pickaxe. Added to the tag the paint script writes.
     tag_path = Path(root) / "data/minecraft/tags/block/mineable/pickaxe.json"
     tag = json.loads(tag_path.read_text(encoding="utf-8"))
+    tag["values"] = plain_ids(tag["values"])
     if rl("site_fence") not in tag["values"]:
         tag["values"].append(rl("site_fence"))
+    tag = finish("data/minecraft/tags/block/mineable/pickaxe.json", tag)
     tag_path.write_text(json.dumps(tag, indent=2) + "\n", encoding="utf-8")
     print(f"wrote {out.count} files, the language file and the pickaxe tag")
 

@@ -95,7 +95,8 @@ public class HydraulicCylinderRenderer implements BlockEntityRenderer<CylinderMo
         // colours looked "too perfect"). The brass collars in the cylinder's paint (owner,
         // 22 November 2026); barrel and eye dark steel.
         ToolPainter.Material steel = ToolPainter.framed(ToolPainter.DARK_STEEL);
-        ToolPainter.Material brass = ToolPainter.body(end.paint());
+        ToolPainter.Material brass = !end.isCopycat() ? ToolPainter.body(end.paint())
+            : end.look().state() == null ? ToolPainter.copycatBody() : ToolPainter.copied(end.look().state());
         // The rod, 4 pixels across, is too thin for the plating's frame: it keeps its own strip, a
         // light and a dark edge from the polished iron palette, like the mount's pin.
         TextureAtlasSprite iron = sprite("cylinder_rod");
@@ -194,7 +195,6 @@ public class HydraulicCylinderRenderer implements BlockEntityRenderer<CylinderMo
             if (length < 1.0E-4) {
                 return;
             }
-            surface.colour(colour);
             float width = 32F * half;
             float along = (float) (16.0 * length);
             Vec3[] normals = {side, up, side.scale(-1), up.scale(-1)};
@@ -203,9 +203,12 @@ public class HydraulicCylinderRenderer implements BlockEntityRenderer<CylinderMo
             for (int i = 0; i < 4; i++) {
                 // a across the face from its -across edge; b against the bar, so the texture's top
                 // row (and the fill's grid) starts at the bar's start, as on the strips before.
+                // A copied look lies on a bar as on a standing block, its top at the bar's start: a log
+                // has its bark along the bar and its rings at the ends.
+                ToolPainter.Material shown = ToolPainter.on(surface, m, i % 2 == 0 ? 0 : 2, i < 2 ? 1 : -1, colour);
                 Vec3 origin = from.add(normals[i].scale(half)).subtract(across[i].scale(half));
                 surface.on(origin, across[i].scale(1.0 / 16.0), back, normals[i])
-                    .rect(m, 0, width, -along, 0, true, true, false, edgeAtFrom);
+                    .rect(shown, 0, width, -along, 0, true, true, false, edgeAtFrom);
             }
             if (capFrom) {
                 plateCap(from, half, m, dir.scale(-1), colour);
@@ -219,9 +222,9 @@ public class HydraulicCylinderRenderer implements BlockEntityRenderer<CylinderMo
         void plateCap(Vec3 centre, float half, ToolPainter.Material m, Vec3 normal, int[] colour) {
             float width = 32F * half;
             Vec3 origin = centre.subtract(side.scale(half)).subtract(up.scale(half));
-            surface.colour(colour)
-                .on(origin, side.scale(1.0 / 16.0), up.scale(-1.0 / 16.0), normal)
-                .rect(m, 0, width, -width, 0);
+            ToolPainter.Material shown = ToolPainter.on(surface, m, 1, normal.dot(dir) > 0 ? -1 : 1, colour);
+            surface.on(origin, side.scale(1.0 / 16.0), up.scale(-1.0 / 16.0), normal)
+                .rect(shown, 0, width, -width, 0);
         }
 
         /**
@@ -237,17 +240,18 @@ public class HydraulicCylinderRenderer implements BlockEntityRenderer<CylinderMo
             float sa = 16F * (sideOf(socketCentre, centre) + half);
             float sb = 16F * (upOf(socketCentre, centre) - half);
             Vec3 origin = centre.subtract(side.scale(half)).add(up.scale(half));
-            surface.colour(colour).on(origin, side.scale(1.0 / 16.0), up.scale(1.0 / 16.0), along(outward));
+            ToolPainter.Material shown = ToolPainter.on(surface, m, 1, -outward, colour);
+            surface.on(origin, side.scale(1.0 / 16.0), up.scale(1.0 / 16.0), along(outward));
             // The plate round the rim: four pieces, framed only along the face's own edges.
-            surface.rect(m, 0, w, sb + rim, 0, true, true, false, true);
-            surface.rect(m, 0, w, -w, sb - rim, true, true, true, false);
-            surface.rect(m, 0, sa - rim, sb - rim, sb + rim, true, false, false, false);
-            surface.rect(m, sa + rim, w, sb - rim, sb + rim, false, true, false, false);
+            surface.rect(shown, 0, w, sb + rim, 0, true, true, false, true);
+            surface.rect(shown, 0, w, -w, sb - rim, true, true, true, false);
+            surface.rect(shown, 0, sa - rim, sb - rim, sb + rim, true, false, false, false);
+            surface.rect(shown, sa + rim, w, sb - rim, sb + rim, false, true, false, false);
             // The rim round the opening.
-            surface.outline(m, sa - rim, sa + rim, sb + opening, sb + rim);
-            surface.outline(m, sa - rim, sa + rim, sb - rim, sb - opening);
-            surface.outline(m, sa - rim, sa - opening, sb - opening, sb + opening);
-            surface.outline(m, sa + opening, sa + rim, sb - opening, sb + opening);
+            surface.outline(shown, sa - rim, sa + rim, sb + opening, sb + rim);
+            surface.outline(shown, sa - rim, sa + rim, sb - rim, sb - opening);
+            surface.outline(shown, sa - rim, sa - opening, sb - opening, sb + opening);
+            surface.outline(shown, sa + opening, sa + rim, sb - opening, sb + opening);
             recess(socketCentre, opening / 16F, depth, outward, hole, colour);
         }
 

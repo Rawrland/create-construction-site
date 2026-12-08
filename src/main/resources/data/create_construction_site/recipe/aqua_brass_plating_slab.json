@@ -1,0 +1,22 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "dye_depot"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "create_construction_site:aqua_brass_plating"
+    }
+  },
+  "result": {
+    "count": 6,
+    "id": "create_construction_site:aqua_brass_plating_slab"
+  }
+}

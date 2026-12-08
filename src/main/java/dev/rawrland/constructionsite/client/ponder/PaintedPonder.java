@@ -18,9 +18,10 @@ import net.minecraft.world.item.Items;
  */
 public final class PaintedPonder {
 
-    /** The colour names, longest first, so "light_gray_" is tried before "gray_". */
-    private static final List<String> PREFIXES = Arrays.stream(DyeColor.values())
-        .map(colour -> colour.getSerializedName() + "_")
+    /** The colour names, longest first, so "light_gray_" is tried before "gray_"; and the copycat version's prefix. */
+    private static final List<String> PREFIXES = java.util.stream.Stream.concat(
+            java.util.stream.Stream.of(dev.rawrland.constructionsite.content.tool.ToolPaint.COPYCAT_PREFIX),
+            Arrays.stream(DyeColor.values()).map(colour -> colour.getSerializedName() + "_"))
         .sorted(Comparator.comparingInt(String::length).reversed())
         .toList();
 

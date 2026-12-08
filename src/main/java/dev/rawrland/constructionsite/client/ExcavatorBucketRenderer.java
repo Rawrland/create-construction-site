@@ -1,8 +1,5 @@
 package dev.rawrland.constructionsite.client;
 
-import dev.rawrland.constructionsite.content.tool.ToolPaint;
-import javax.annotation.Nullable;
-import net.minecraft.world.item.DyeColor;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -84,15 +81,16 @@ public class ExcavatorBucketRenderer implements BlockEntityRenderer<ExcavatorBuc
         VertexConsumer buffer = bufferSource.getBuffer(RenderType.entityCutoutNoCull(InventoryMenu.BLOCK_ATLAS));
         ToolPainter painter = new ToolPainter(buffer, poseStack.last(), BucketGroup.axes(bucket.getBlockState()), packedLight);
 
-        DyeColor colour = ToolPaint.of(bucket.getBlockState().getBlock());
+        ToolPainter.Material painted =
+            ToolPainter.body(bucket.getBlockState().getBlock(), bucket.look().state());
         if (bucket.isDoorBucket()) {
-            drawDoorBucket(painter, height, width, colour);
+            drawDoorBucket(painter, height, width, painted);
             // As the Dump Body's tailgate: the door hangs plumb, so it opens by the bucket's backward tilt.
             float doorDegrees = Math.min(DOOR_OPEN_DEGREES, Math.max(0.0F, bucket.getDoorAngle()))
                 * smooth(bucket.getDoorSwing(partialTick));
-            drawDoor(buffer, poseStack, bucket, height, width, colour, doorDegrees, packedLight);
+            drawDoor(buffer, poseStack, bucket, height, width, painted, doorDegrees, packedLight);
         } else {
-            drawBucket(painter, height, width, colour);
+            drawBucket(painter, height, width, painted);
         }
         drawRopeRing(painter, bucket, height, width, ToolPainter.plain(ToolPainter.DARK_STEEL));
         drawContent(painter, bucket, height, width);
@@ -103,9 +101,8 @@ public class ExcavatorBucketRenderer implements BlockEntityRenderer<ExcavatorBuc
      * and for the bucket item (see {@link ToolItemRenderer}), so both always look
      * the same. (No mount any more, owner, 6 December 2026.)
      */
-    static void drawBucket(ToolPainter painter, int height, int width, @Nullable DyeColor colour) {
-        ToolPainter.Material painted = ToolPainter.body(colour);
-        ToolPainter.Material teeth = ToolPainter.plain(ToolPainter.edge(colour));
+    static void drawBucket(ToolPainter painter, int height, int width, ToolPainter.Material painted) {
+        ToolPainter.Material teeth = ToolPainter.plain(ToolPainter.DARK_STEEL);
         drawBody(painter, height, width * 16.0F, painted);
         drawTeeth(painter, height, width * 16.0F, teeth);
     }
@@ -118,9 +115,8 @@ public class ExcavatorBucketRenderer implements BlockEntityRenderer<ExcavatorBuc
      * The door itself, filling the whole doorway, is drawn by
      * {@link #drawDoor}, turned about the hinge.
      */
-    private static void drawDoorBucket(ToolPainter p, int height, int width, @Nullable DyeColor colour) {
-        ToolPainter.Material painted = ToolPainter.body(colour);
-        ToolPainter.Material teeth = ToolPainter.plain(ToolPainter.edge(colour));
+    private static void drawDoorBucket(ToolPainter p, int height, int width, ToolPainter.Material painted) {
+        ToolPainter.Material teeth = ToolPainter.plain(ToolPainter.DARK_STEEL);
         float s = height;
         float t = BucketShape.thickness(s);
         float w = width * 16.0F;
@@ -166,7 +162,7 @@ public class ExcavatorBucketRenderer implements BlockEntityRenderer<ExcavatorBuc
      * @param degrees how far the door is turned open
      */
     private static void drawDoor(VertexConsumer buffer, PoseStack poseStack, ExcavatorBucketBlockEntity bucket,
-                                 int height, int width, @Nullable DyeColor colour, float degrees, int packedLight) {
+                                 int height, int width, ToolPainter.Material painted, float degrees, int packedLight) {
         BucketGroup.Axes axes = BucketGroup.axes(bucket.getBlockState());
         float s = height;
         float t = BucketShape.thickness(s);
@@ -210,7 +206,6 @@ public class ExcavatorBucketRenderer implements BlockEntityRenderer<ExcavatorBuc
         // hinges fill that pixel), a boxed edge along the top and both ends, warning stripes along
         // the bottom, a rib across the middle and one where two blocks meet; edge, stripes and ribs
         // stand half a pixel proud of the plate.
-        ToolPainter.Material painted = ToolPainter.body(colour);
         float x0 = t, x1 = w - t, y0 = t;
         float face = back - 1.0F, proud = back - 0.5F;
         door.box(painted, x0, y0, back - t, x1, hingeY, face);

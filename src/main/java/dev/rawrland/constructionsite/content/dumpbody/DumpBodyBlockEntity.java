@@ -6,6 +6,8 @@ import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour
 import com.simibubi.create.foundation.utility.CreateLang;
 import dev.rawrland.constructionsite.content.material.FallingMaterialEntity;
 import dev.rawrland.constructionsite.content.tool.ContraptionTool;
+import dev.rawrland.constructionsite.content.tool.CopycatLook;
+import dev.rawrland.constructionsite.content.tool.CopycatTool;
 import dev.rawrland.constructionsite.content.tool.ContraptionToolShadow;
 import dev.rawrland.constructionsite.content.tool.TipAngle;
 import dev.rawrland.constructionsite.content.tool.ToolHost;
@@ -65,7 +67,7 @@ import dev.rawrland.constructionsite.compat.aeronautics.SableToolHost;
  * All positions go through the {@link ToolHost}, so the same code runs on each.
  * A dump body never stops the machine it is on.
  */
-public class DumpBodyBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation, ContraptionTool, BlockEntitySubLevelActor {
+public class DumpBodyBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation, ContraptionTool, CopycatTool, BlockEntitySubLevelActor {
 
     /** While emptying, each lane lets one block go once every this many ticks. Set by the spec. */
     private static final int RELEASE_INTERVAL_TICKS = 2;
@@ -271,6 +273,30 @@ public class DumpBodyBlockEntity extends SmartBlockEntity implements IHaveGoggle
     /** One block per cell. */
     public int getCapacity() {
         return getSizeX() * getSizeY() * getSizeZ();
+    }
+
+    // ----------------------------------------------- the copied look (copycat version)
+
+    private final CopycatLook look = new CopycatLook();
+
+    @Override
+    public CopycatLook look() {
+        return look;
+    }
+
+    @Override
+    public List<? extends CopycatTool> lookMembers() {
+        return getMembers();
+    }
+
+    @Override
+    public int lookSize() {
+        return getCapacity();
+    }
+
+    @Override
+    public void lookChanged() {
+        notifyUpdate();
     }
 
     /** The side that is emptying now, as the players' games know it; null if none. Only meaningful on the anchor. */
@@ -938,6 +964,7 @@ public class DumpBodyBlockEntity extends SmartBlockEntity implements IHaveGoggle
         tag.putFloat(TAG_LEAN_X, leanX);
         tag.putFloat(TAG_LEAN_Y, leanY);
         tag.putFloat(TAG_LEAN_Z, leanZ);
+        look.write(tag, registries);
     }
 
     @Override
@@ -970,6 +997,7 @@ public class DumpBodyBlockEntity extends SmartBlockEntity implements IHaveGoggle
             leanY = -1.0F;
             leanZ = 0.0F;
         }
+        look.read(tag, registries);
         // Not saved: only ever in the data a Create contraption puts the block down with.
         if (tag.getBoolean(ContraptionTool.TAG_REGROUP_AFTER_MOVE)) {
             regroupAfterMove = true;

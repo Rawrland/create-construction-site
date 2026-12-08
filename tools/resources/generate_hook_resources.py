@@ -11,7 +11,16 @@ import json
 import sys
 from pathlib import Path
 
+sys.dont_write_bytecode = True  # no __pycache__ folder next to the scripts
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from generate_paint_resources import copycat_recipes  # noqa: E402
+from paint_dyes import DYES as PAINT_DYES, finish, plain_ids  # noqa: E402
+
 MOD = "create_construction_site"
+
+
+# The texture of Create's empty copycat, from the installed Create.
+COPYCAT = "create:block/copycat_base"
 
 
 def rl(path):
@@ -59,6 +68,7 @@ class Out:
         self.count = 0
 
     def write(self, rel, data):
+        data = finish(rel, data)
         path = self.root / rel
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
@@ -303,8 +313,7 @@ def lifting_eye(out, lang):
     lang[f"block.{MOD}.lifting_eye"] = "Lifting Eye"
 
 
-DYES = ["white", "light_gray", "gray", "black", "brown", "red", "orange", "yellow",
-        "lime", "green", "cyan", "light_blue", "blue", "purple", "magenta", "pink"]
+DYES = PAINT_DYES  # vanilla's 16 and Dye Depot's 16 (paint_dyes.py)
 
 
 def dye_name(dye):
@@ -344,18 +353,27 @@ def painted_versions(out, lang):
              "operator_console": ("Operator Console", ["operator_console"])}
     for base, (title, models) in kinds.items():
         ids = [rl(base)]
-        for dye in DYES:
+        # "copycat" last: the copycat version (add-copycat-tools) is one more set of textures. Its brass
+        # parts show Create's empty copycat, which CopycatPartsModel swaps for the copied block. The
+        # channel pads, the warning badge and what is around them stay, on dark steel.
+        for dye in DYES + ["copycat"]:
+            copycat = dye == "copycat"
             block = f"{dye}_{base}"
             ids.append(rl(block))
-            if base == "operator_console":
+            extra = {"render_type": "minecraft:cutout"} if copycat else {}
+            if copycat:
+                textures = {"brass": COPYCAT, "particle": COPYCAT}
+                if base != "operator_console":
+                    textures.update(cheek=COPYCAT, top=COPYCAT, link=tex("auto_hook_link_panel_copycat"))
+            elif base == "operator_console":
                 textures = {"brass": tex(f"painted_steel_{dye}"), "particle": tex(f"painted_steel_{dye}")}
             else:
                 textures = {"brass": tex(f"painted_steel_{dye}_fill"), "cheek": tex(f"auto_hook_cheek_{dye}"),
                             "top": tex(f"auto_hook_top_{dye}"), "link": tex(f"auto_hook_link_panel_{dye}"),
                             "particle": tex(f"painted_steel_{dye}")}
             for m in models:
-                out.assets(f"models/block/{dye}_{m}.json", {"parent": rl(f"block/{m}"), "textures": textures})
-            out.assets(f"models/item/{block}.json", {"parent": rl(f"item/{base}"), "textures": textures})
+                out.assets(f"models/block/{dye}_{m}.json", {"parent": rl(f"block/{m}"), **extra, "textures": textures})
+            out.assets(f"models/item/{block}.json", {"parent": rl(f"item/{base}"), **extra, "textures": textures})
             if base == "operator_console":
                 turns = {"north": 0, "east": 90, "south": 180, "west": 270}
                 variants = {f"facing={f}": dict({"model": rl(f"block/{block}")}, **({"y": t} if t else {}))
@@ -372,8 +390,12 @@ def painted_versions(out, lang):
             out.assets(f"blockstates/{block}.json", {"variants": variants})
             loot(out, block)
             lang[f"block.{MOD}.{block}"] = f"{dye_name(dye)} {title}"
-            dye_recipes(out, f"{MOD}:{base}s", dye, rl(block), f"{MOD}:dyed_{base}")
-        tag(out, f"item/{base}s", ids)
+            if copycat:
+                copycat_recipes(out, base)
+            else:
+                dye_recipes(out, f"{MOD}:{base}s", dye, rl(block), f"{MOD}:dyed_{base}")
+        # The copycat can be washed, but not painted.
+        tag(out, f"item/{base}s", ids[:-1])
         tag(out, f"item/painted_{base}s", ids[1:])
         out.data(f"recipe/splashing/washing_{base}.json", {
             "type": "create:splashing", "ingredients": [{"tag": f"{MOD}:painted_{base}s"}],
@@ -415,13 +437,15 @@ def main(root):
     tag_path = Path(root) / "data/minecraft/tags/block/mineable/pickaxe.json"
     if tag_path.exists():
         tag = json.loads(tag_path.read_text(encoding="utf-8"))
+        tag["values"] = plain_ids(tag["values"])
         blocks = ["auto_hook", "crane_hook", "lifting_eye", "operator_console"]
-        blocks += [f"{dye}_{base}" for base in ("auto_hook", "crane_hook", "operator_console") for dye in DYES]
+        blocks += [f"{dye}_{base}" for base in ("auto_hook", "crane_hook", "operator_console") for dye in DYES + ["copycat"]]
         # The Boom Winch was a test block (removed 29 November 2026).
         tag["values"] = [value for value in tag["values"] if value != rl("boom_winch")]
         for block in blocks:
             if rl(block) not in tag["values"]:
                 tag["values"].append(rl(block))
+        tag = finish("data/minecraft/tags/block/mineable/pickaxe.json", tag)
         tag_path.write_text(json.dumps(tag, indent=2) + "\n", encoding="utf-8")
     print(f"wrote {out.count} files, the language file and the pickaxe tag")
 
