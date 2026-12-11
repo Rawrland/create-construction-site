@@ -1033,7 +1033,7 @@ public class ExcavatorBucketBlockEntity extends SmartBlockEntity
 
         // The teeth: only the bottom row of the bucket has them.
         if (BucketGroup.isBottomRow(getBlockState(), anchorOffset)) {
-            double teethDistance = 0.5 + TEETH_REACH * scale;
+            double teethDistance = 0.5 + TEETH_REACH * BucketTeeth.lengthScale(scale);
             for (double r : FACE_SAMPLES) {
                 Vec3 local = localCentre.add(right.scale(r)).add(up.scale(TEETH_HEIGHT))
                     .add(forward.scale(teethDistance));

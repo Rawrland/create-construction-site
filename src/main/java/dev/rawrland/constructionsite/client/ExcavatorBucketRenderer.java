@@ -219,6 +219,18 @@ public class ExcavatorBucketRenderer implements BlockEntityRenderer<ExcavatorBuc
             float at = block * 16.0F;
             door.box(painted, at - 0.75F, y0 + 2.0F, face, at + 0.75F, hingeY - 1.5F, proud);
         }
+        // The inside the same as the outside (owner, 11 December 2026): edge, stripes and ribs stand
+        // half a pixel proud of the plate, into the bucket.
+        float inner = back - t, innerProud = inner - 0.5F;
+        door.box(painted, x0, hingeY - 1.5F, innerProud, x1, hingeY, inner);
+        door.box(painted, x0, y0 + 2.0F, innerProud, x0 + 1.5F, hingeY - 1.5F, inner);
+        door.box(painted, x1 - 1.5F, y0 + 2.0F, innerProud, x1, hingeY - 1.5F, inner);
+        door.box(HAZARD.get(), x0, y0, innerProud, x1, y0 + 2.0F, inner);
+        door.box(painted, x0 + 1.5F, middle - 0.75F, innerProud, x1 - 1.5F, middle + 0.75F, inner);
+        for (int block = 1; block < width; block++) {
+            float at = block * 16.0F;
+            door.box(painted, at - 0.75F, y0 + 2.0F, innerProud, at + 0.75F, hingeY - 1.5F, inner);
+        }
         poseStack.popPose();
     }
 
@@ -305,12 +317,16 @@ public class ExcavatorBucketRenderer implements BlockEntityRenderer<ExcavatorBuc
         // Spread evenly: every gap is the same, and half a gap is left at each edge of a block,
         // so the gap between the teeth of two neighbouring blocks is the same again.
         int perBlock = BucketTeeth.perBlock(height);
+        // How far the teeth reach forward: they stop growing at one block (owner, 11 December 2026).
+        float l = BucketTeeth.lengthScale(height);
+        // How wide and thick they are: they stop growing at 10 pixels wide.
+        float t = BucketTeeth.toothScale(height);
         int blocksWide = Math.round(w / 16.0F);
         for (int block = 0; block < blocksWide; block++) {
             for (int tooth = 0; tooth < perBlock; tooth++) {
                 float x = BucketTeeth.toothLeft(block, tooth, height);
-                p.box(teeth, x, 0, open - 2.5F * s, x + 2.0F * s, 1.5F * s, open, ToolPainter.BACK);
-                p.box(teeth, x + 0.25F * s, 0.2F * s, open - 4.0F * s, x + 1.75F * s, 0.9F * s, open - 2.5F * s,
+                p.box(teeth, x, 0, open - 2.5F * l, x + 2.0F * t, 1.5F * t, open, ToolPainter.BACK);
+                p.box(teeth, x + 0.25F * t, 0.2F * t, open - 4.0F * l, x + 1.75F * t, 0.9F * t, open - 2.5F * l,
                     ToolPainter.BACK);
             }
         }
@@ -321,7 +337,8 @@ public class ExcavatorBucketRenderer implements BlockEntityRenderer<ExcavatorBuc
     /** A small steel ring standing on every tooth that has a rope tied to it. */
     private static void drawRopeRing(ToolPainter p, ExcavatorBucketBlockEntity bucket, int height, int width,
                                      ToolPainter.Material steel) {
-        float s = height;
+        // The ring stands on a tooth, so it grows with the teeth, not with the bucket.
+        float s = BucketTeeth.toothScale(height);
         for (int column = 0; column < width; column++) {
             ExcavatorBucketBlockEntity hook = bucket.getHookBlock(column);
             if (hook == null || !showsRing(hook)) {
@@ -462,7 +479,7 @@ public class ExcavatorBucketRenderer implements BlockEntityRenderer<ExcavatorBuc
 
     /** NeoForge asks for the space the drawing takes up. Generous on purpose. */
     public AABB getRenderBoundingBox(ExcavatorBucketBlockEntity bucket) {
-        AABB box = new AABB(bucket.getBlockPos()).inflate(bucket.isJoined() ? 10.0 : 1.5);
+        AABB box = new AABB(bucket.getBlockPos()).inflate(bucket.isJoined() ? 12.0 : 1.5);
         // A rope reaches far beyond the bucket. The block that owns it has to cover it.
         AABB rope = ownedRopeBounds(bucket);
         if (rope != null) {

@@ -19,19 +19,28 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import dev.rawrland.constructionsite.Config;
 
 /**
  * Decides which bucket blocks belong together.
  *
  * Bucket blocks that touch and face the same way are divided into "joined"
  * buckets of the allowed sizes, biggest first. Sizes are high x deep x wide:
- * 1x1x2 and 1x1x3, 2x2x1 up to 2x2x5, and 3x3x1 up to 3x3x7.
+ * 1x1x2 and 1x1x3, then square buckets from 2 high up to the configured size (bucketMaxSize,
+ * 3 by default), each up to twice its height plus one wide, but never more than 10: 2x2x5, 3x3x7,
+ * 4x4x9, then 5x5 and taller up to 10 wide (owner, 11 December 2026).
  * Blocks that fit into no allowed size stay single buckets.
  */
 public final class BucketGroup {
 
-    /** Flood fill stops here. Room for several of the largest buckets (63 blocks each) side by side. */
-    private static final int SEARCH_LIMIT = 512;
+    /** The tallest bucket the config allows at all, in blocks. */
+    public static final int MAX_HEIGHT = 10;
+
+    /** The widest bucket, in blocks. */
+    public static final int MAX_WIDTH = 10;
+
+    /** Flood fill stops here. Room for several of the largest buckets (1000 blocks each) side by side. */
+    private static final int SEARCH_LIMIT = 8192;
 
     private BucketGroup() {
     }
@@ -68,16 +77,15 @@ public final class BucketGroup {
     }
 
     public static boolean isAllowedSize(int height, int depth, int width) {
+        if (height > Config.bucketMaxSize()) {
+            return false;
+        }
         if (height == 1 && depth == 1) {
             return width >= 2 && width <= 3;
         }
-        if (height == 2 && depth == 2) {
-            return width >= 1 && width <= 5;
-        }
-        if (height == 3 && depth == 3) {
-            return width >= 1 && width <= 7;
-        }
-        return false;
+        // Square buckets: at most twice their height plus one wide, and never wider than 10.
+        return height == depth && height >= 2 && width >= 1
+            && width <= Math.min(2 * height + 1, MAX_WIDTH);
     }
 
     /** A bucket-to-be: its anchor (bottom front left block), its height (and depth) and its width. */
@@ -87,10 +95,23 @@ public final class BucketGroup {
         }
     }
 
-    /** Every allowed size as {height, width}, ordered by number of blocks, biggest first. */
-    private static final int[][] SIZES_BIGGEST_FIRST = {
-        {3, 7}, {3, 6}, {3, 5}, {3, 4}, {3, 3}, {2, 5}, {3, 2}, {2, 4}, {2, 3}, {3, 1}, {2, 2}, {2, 1}, {1, 3}, {1, 2}
-    };
+    /**
+     * Every allowed size as {height, width}, ordered by number of blocks, biggest first; the taller
+     * first if equal. Worked out each time, as the config can change while the game runs.
+     */
+    private static int[][] sizesBiggestFirst() {
+        List<int[]> sizes = new ArrayList<>();
+        for (int height = 1; height <= MAX_HEIGHT; height++) {
+            for (int width = 1; width <= 2 * height + 1; width++) {
+                if (isAllowedSize(height, height, width)) {
+                    sizes.add(new int[] {height, width});
+                }
+            }
+        }
+        sizes.sort((a, b) -> a[0] * a[0] * a[1] != b[0] * b[0] * b[1]
+            ? Integer.compare(b[0] * b[0] * b[1], a[0] * a[0] * a[1]) : Integer.compare(b[0], a[0]));
+        return sizes.toArray(new int[0][]);
+    }
 
     private static List<BlockPos> positions(Box box, Axes axes) {
         List<BlockPos> result = new ArrayList<>(box.volume());
@@ -185,9 +206,13 @@ public final class BucketGroup {
 
         // 3. Hand out the blocks, biggest bucket first.
         Map<BlockPos, Box> assigned = new HashMap<>();
-        for (int[] size : SIZES_BIGGEST_FIRST) {
+        for (int[] size : sizesBiggestFirst()) {
             int height = size[0];
             int width = size[1];
+            // Not enough blocks left for this size at all: skip it (owner's 10 x 10 test, 11 December 2026).
+            if (cluster.size() - assigned.size() < height * height * width) {
+                continue;
+            }
             // Try the places of existing buckets of this size first, so they stay where they are.
             List<BlockPos> anchors = new ArrayList<>();
             for (Box box : existing) {
@@ -198,6 +223,10 @@ public final class BucketGroup {
             anchors.addAll(ordered);
             for (BlockPos anchor : anchors) {
                 if (assigned.containsKey(anchor)) {
+                    continue;
+                }
+                // A cheap test first, without making a list: most places fail at once.
+                if (!mayFit(anchor, height, width, axes, cluster, assigned)) {
                     continue;
                 }
                 Box candidate = new Box(anchor, height, width);
@@ -250,6 +279,31 @@ public final class BucketGroup {
                 }
             }
         }
+    }
+
+    /**
+     * A quick first test for a bucket of this size at this place: every block is a free block of the
+     * cluster. The far corner is looked at first, then all blocks, stopping at the first that is missing.
+     * Uses one moving position instead of a list, so a failing place costs almost nothing.
+     */
+    private static boolean mayFit(BlockPos anchor, int height, int width, Axes axes, Set<BlockPos> cluster,
+                                  Map<BlockPos, Box> assigned) {
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        at.set(anchor).move(axes.right(), width - 1).move(axes.up(), height - 1).move(axes.back(), height - 1);
+        if (!cluster.contains(at) || assigned.containsKey(at)) {
+            return false;
+        }
+        for (int r = 0; r < width; r++) {
+            for (int u = 0; u < height; u++) {
+                for (int b = 0; b < height; b++) {
+                    at.set(anchor).move(axes.right(), r).move(axes.up(), u).move(axes.back(), b);
+                    if (!cluster.contains(at) || assigned.containsKey(at)) {
+                        return false;
+                    }
+                }
+            }
+        }
+        return true;
     }
 
     /**

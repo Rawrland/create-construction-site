@@ -161,6 +161,11 @@ def main(root):
                             for f in FACING for h in ("false", "true") for t in ("false", "true")}})
         item = item_model(3 if base.startswith("triple") else 2)
         item["textures"].update(brass=COPYCAT, particle=COPYCAT)
+        # The copycat texture lies on the outer section as on the placed boom: lined up with the block,
+        # cut off at the collar (owner, 11 December 2026). Without a uv, Minecraft takes the face's
+        # own part of the texture; the band of the plating would start from the other end.
+        item["elements"][-1]["faces"] = {face: {"texture": "#brass"}
+                                         for face in ("east", "west", "up", "down", "south")}
         write(root, f"{assets}/models/item/{copycat}.json", {"render_type": "minecraft:cutout", **item})
         write(root, f"data/{MOD}/loot_table/blocks/{copycat}.json", {
             "type": "minecraft:block",

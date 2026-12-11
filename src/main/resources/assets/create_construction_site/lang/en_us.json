@@ -262,6 +262,8 @@
   "gui.create_construction_site.hydraulic_cylinder.out_of_reach": "Out of reach: choose a tube length between half and all of the current length",
   "create_construction_site.configuration.cylinderMaxAcceleration": "Cylinder acceleration",
   "create_construction_site.configuration.cylinderMaxAcceleration.tooltip": "How quickly a driven hydraulic cylinder may speed up or slow down. Higher: snappier; lower: smoother.",
+  "create_construction_site.configuration.bucketMaxSize": "Bucket size limit",
+  "create_construction_site.configuration.bucketMaxSize.tooltip": "How high and deep an Excavator Bucket may get (3: up to 3 x 3). Its width follows: up to twice this plus one, at most 10.",
   "item.create_construction_site.operator_console.tooltip.summary": "A control desk for vehicles: a _cross_ and _4 buttons_ that send while held, and _5 levers_ that send _0 to 15_ and stay put. Every control has its own _Redstone Link frequency_.",
   "item.create_construction_site.operator_console.tooltip.condition1": "R-Click",
   "item.create_construction_site.operator_console.tooltip.behaviour1": "Take control: your keys work the console (see _Controls_, _Create: Construction Site_). _Sneak_ to leave.",

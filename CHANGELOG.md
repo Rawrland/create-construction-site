@@ -15,11 +15,13 @@
 - **Dye Depot colours:** with Dye Depot installed, every painted block (tools, booms, cylinder, hooks, Operator Console, Brass Plating with its slabs and stairs, corrugated sheets) also comes in its 16 colours, painted and washed like the others. Without Dye Depot nothing changes.
 
 ### Changes
+- **Bigger Excavator Buckets (config):** a new option, "Bucket size limit" (`bucketMaxSize`, 1 to 10), sets how high and deep a bucket may join. The default 3 keeps buckets as before. Raised, buckets join up to that size, each up to twice its height plus one wide and never more than 10 wide. From 4 high on, each block has one big tooth instead of several small ones; from 5 high on, the teeth and the edge keep their size and a bigger bucket only gets more blocks.
 - **Paint colours:** white is now a clean white instead of cream, the yellow is a little more yellow and less orange, and pink and light gray have calmer edges.
 - **Excavator Bucket:** the mounting ears and pin are gone, and with them the Wrench's three mount positions. Buckets in existing worlds load as plain normal buckets.
 
 ### Fixes
 - The Telescopic Boom no longer writes a test line to the log each time it starts moving.
+- A Dump Body emptying over its open top no longer plays the sound of a gate opening and closing; only real side gates make it.
 
 ## 0.2.0 — Retexture and Crane
 

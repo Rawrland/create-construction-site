@@ -601,10 +601,15 @@ public class DumpBodyBlockEntity extends SmartBlockEntity implements IHaveGoggle
             return;
         }
         if (sideChanged) {
-            Vec3 where = toWorld(getBlockPos().getCenter());
-            serverLevel.playSound(null, BlockPos.containing(where),
-                side != null ? SoundEvents.IRON_DOOR_OPEN : SoundEvents.IRON_DOOR_CLOSE,
-                SoundSource.BLOCKS, 0.8F, 0.7F);
+            // Only a real gate latches: the open top has none, so emptying over it makes no sound.
+            Direction gateBefore = openSide == Direction.UP ? null : openSide;
+            Direction gateNow = side == Direction.UP ? null : side;
+            if (gateBefore != gateNow) {
+                Vec3 where = toWorld(getBlockPos().getCenter());
+                serverLevel.playSound(null, BlockPos.containing(where),
+                    gateNow != null ? SoundEvents.IRON_DOOR_OPEN : SoundEvents.IRON_DOOR_CLOSE,
+                    SoundSource.BLOCKS, 0.8F, 0.7F);
+            }
             releaseCooldown = 0;
         }
         openSide = side;

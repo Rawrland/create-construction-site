@@ -12,8 +12,17 @@ package dev.rawrland.constructionsite.content.bucket;
  */
 public final class BucketTeeth {
 
-    /** How many teeth each block of width has, for 1-high, 2-high and 3-high buckets. */
-    private static final int[] TEETH_PER_BLOCK = {5, 3, 2};
+    /**
+     * How many teeth each block of width has, for buckets 1 to 7 high. From 4 high on, one big
+     * tooth per block, like the few heavy teeth of a real big bucket (owner, 11 December 2026).
+     */
+    private static final int[] TEETH_PER_BLOCK = {5, 3, 2, 1, 1, 1, 1};
+
+    /** Teeth grow wider and thicker with the bucket up to this height (10 pixels wide), then stay. */
+    private static final int BIGGEST_AT_HEIGHT = 5;
+
+    /** Teeth grow longer with the bucket up to this height, then stay one block long. */
+    private static final int LONGEST_AT_HEIGHT = 4;
 
     /** Height of the middle of the rope ring above the bucket's underside, for a 1-high bucket. */
     private static final float RING_Y = 1.3F;
@@ -24,12 +33,28 @@ public final class BucketTeeth {
     }
 
     public static int perBlock(int height) {
-        return TEETH_PER_BLOCK[Math.max(0, Math.min(2, height - 1))];
+        return TEETH_PER_BLOCK[Math.max(0, Math.min(TEETH_PER_BLOCK.length - 1, height - 1))];
+    }
+
+    /**
+     * The scale of the teeth's length, toward the front: the bucket's height, but at most 4, so
+     * the teeth of the biggest buckets stick out one block, not more.
+     */
+    public static float lengthScale(int height) {
+        return Math.min(height, LONGEST_AT_HEIGHT);
+    }
+
+    /**
+     * The scale of the teeth's width and thickness, and of the rope ring: the bucket's height, but
+     * at most 5, so no tooth is wider than 10 pixels (owner, 11 December 2026).
+     */
+    public static float toothScale(int height) {
+        return Math.min(height, BIGGEST_AT_HEIGHT);
     }
 
     /** Width of one tooth. */
     public static float toothWidth(int height) {
-        return 2.0F * height;
+        return 2.0F * toothScale(height);
     }
 
     /** The gap between two teeth. Half a gap is left at each edge of a block, so all gaps are equal. */
@@ -79,10 +104,10 @@ public final class BucketTeeth {
     }
 
     public static float ringY(int height) {
-        return RING_Y * height;
+        return RING_Y * toothScale(height);
     }
 
     public static float ringZ(int height) {
-        return RING_Z * height;
+        return RING_Z * lengthScale(height);
     }
 }

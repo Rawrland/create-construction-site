@@ -42,9 +42,12 @@ final class BucketShape {
     private BucketShape() {
     }
 
-    /** Wall thickness in pixels for a bucket of the given height in blocks: 2, 3 or 4. */
+    /** The edge stops growing at this height; bigger buckets only get more blocks (owner, 11 December 2026). */
+    private static final float THICKEST_AT_HEIGHT = 5.0F;
+
+    /** Wall thickness in pixels for a bucket of the given height in blocks: 2 to 6. */
     static float thickness(float height) {
-        return height + 1.0F;
+        return Math.min(height, THICKEST_AT_HEIGHT) + 1.0F;
     }
 
     /**

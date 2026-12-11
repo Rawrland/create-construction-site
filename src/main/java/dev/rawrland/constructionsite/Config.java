@@ -36,8 +36,21 @@ public final class Config {
             + "Higher: snappier starts and stops; lower: smoother, but heavy arms may sag a little more.")
         .defineInRange("cylinderMaxAcceleration", 400.0, 1.0, 5000.0);
 
+    // --- Excavator Bucket size (owner, 11 December 2026) ---
+
+    /** How high and deep a joined Excavator Bucket may get; its width follows from it. */
+    public static final ModConfigSpec.IntValue BUCKET_MAX_SIZE = BUILDER
+        .comment("How high and deep an Excavator Bucket may get, in blocks (3: up to 3 x 3, as before). "
+            + "The width follows: up to twice this plus one, but never more than 10.")
+        .defineInRange("bucketMaxSize", 3, 1, 10);
+
     static final ModConfigSpec SPEC = BUILDER.build();
 
     private Config() {
+    }
+
+    /** The bucket size limit; the default while the config file is not loaded yet. */
+    public static int bucketMaxSize() {
+        return SPEC.isLoaded() ? BUCKET_MAX_SIZE.get() : BUCKET_MAX_SIZE.getDefault();
     }
 }
