@@ -38,15 +38,26 @@ public final class Config {
 
     // --- Excavator Bucket size (owner, 11 December 2026) ---
 
-    /** How high and deep a joined Excavator Bucket may get; its width follows from it. */
+    /** How high and how deep a joined Excavator Bucket may get, each on its own; its width follows from it. */
     public static final ModConfigSpec.IntValue BUCKET_MAX_SIZE = BUILDER
-        .comment("How high and deep an Excavator Bucket may get, in blocks (3: up to 3 x 3, as before). "
-            + "The width follows: up to twice this plus one, but never more than 10.")
+        .comment("How high and how deep an Excavator Bucket may get, each on its own, in blocks (3 by default). "
+            + "The bigger of the two sets the width: up to twice it plus one, but never more than 10.")
         .defineInRange("bucketMaxSize", 3, 1, 10);
+
+    /** Whether walking and vehicles bump into the tools' drawn shape, or into full blocks as before. */
+    public static final ModConfigSpec.BooleanValue TOOL_COLLISION_FOLLOWS_SHAPE = BUILDER
+        .comment("Whether you and vehicles collide with the Excavator Bucket, Dump Body and Bulldozer Blade "
+            + "as they are drawn (open inside), or with full blocks as before. Aiming always follows the drawn shape.")
+        .define("toolCollisionFollowsShape", true);
 
     static final ModConfigSpec SPEC = BUILDER.build();
 
     private Config() {
+    }
+
+    /** Whether collision follows the tools' drawn shape; the default while the config file is not loaded yet. */
+    public static boolean toolCollisionFollowsShape() {
+        return SPEC.isLoaded() ? TOOL_COLLISION_FOLLOWS_SHAPE.get() : TOOL_COLLISION_FOLLOWS_SHAPE.getDefault();
     }
 
     /** The bucket size limit; the default while the config file is not loaded yet. */

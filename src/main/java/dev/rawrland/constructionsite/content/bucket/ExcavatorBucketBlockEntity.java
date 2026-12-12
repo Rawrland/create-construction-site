@@ -93,7 +93,7 @@ public class ExcavatorBucketBlockEntity extends SmartBlockEntity
 
     // The dig area: where the bucket looks for blocks to dig. It covers the whole
     // open face of each opening block and the teeth of the bottom row.
-    // All in blocks; the distances in front grow with the bucket's height.
+    // All in blocks; the distances in front grow with the bucket's size (the bigger of height and depth).
 
     /** Sideways and up/down positions of the sample points on the open face, from the block centre. */
     private static final double[] FACE_SAMPLES = {-0.4, 0.0, 0.4};
@@ -155,6 +155,7 @@ public class ExcavatorBucketBlockEntity extends SmartBlockEntity
     private static final String TAG_ANCHOR_Y = "AnchorY";
     private static final String TAG_ANCHOR_Z = "AnchorZ";
     private static final String TAG_GROUP_HEIGHT = "GroupHeight";
+    private static final String TAG_GROUP_DEPTH = "GroupDepth";
     private static final String TAG_GROUP_WIDTH = "GroupWidth";
     private static final String TAG_DOOR = "Door";
     private static final String TAG_DOOR_OPEN = "DoorOpen";
@@ -179,8 +180,11 @@ public class ExcavatorBucketBlockEntity extends SmartBlockEntity
     /** Where the bucket's anchor (bottom front left block) is, counted from this block. Zero for a single bucket. */
     private BlockPos anchorOffset = BlockPos.ZERO;
 
-    /** Height (and depth) of the bucket this block belongs to, in blocks. */
+    /** Height of the bucket this block belongs to, in blocks. */
     private int groupHeight = 1;
+
+    /** Depth of the bucket this block belongs to, in blocks (owner, 12 December 2026: no longer tied to the height). */
+    private int groupDepth = 1;
 
     /** Width of the bucket this block belongs to, in blocks. */
     private int groupWidth = 1;
@@ -286,12 +290,14 @@ public class ExcavatorBucketBlockEntity extends SmartBlockEntity
     // -------------------------------------------------------- the whole bucket
 
     /** Called by {@link BucketGroup} when the bucket this block belongs to changes. */
-    public void setGroup(BlockPos anchorOffset, int height, int width) {
-        if (this.anchorOffset.equals(anchorOffset) && groupHeight == height && groupWidth == width) {
+    public void setGroup(BlockPos anchorOffset, int height, int depth, int width) {
+        if (this.anchorOffset.equals(anchorOffset) && groupHeight == height && groupDepth == depth
+            && groupWidth == width) {
             return;
         }
         this.anchorOffset = anchorOffset.immutable();
         this.groupHeight = height;
+        this.groupDepth = depth;
         this.groupWidth = width;
         changed();
     }
@@ -309,8 +315,17 @@ public class ExcavatorBucketBlockEntity extends SmartBlockEntity
         return isJoined() ? groupHeight : 1;
     }
 
+    public int getGroupDepth() {
+        return isJoined() ? groupDepth : 1;
+    }
+
     public int getGroupWidth() {
         return isJoined() ? groupWidth : 1;
+    }
+
+    /** The bucket's size: the bigger of its height and depth. It decides the teeth and the edge. */
+    public int getGroupSize() {
+        return BucketGroup.size(getGroupHeight(), getGroupDepth());
     }
 
     /** Where the bucket's anchor block is, counted from this block. Zero for a single bucket. */
@@ -320,7 +335,7 @@ public class ExcavatorBucketBlockEntity extends SmartBlockEntity
 
     /** The positions of this block's slice: every block at the same place along the bucket's width. */
     public List<BlockPos> getSlicePositions() {
-        return BucketGroup.slice(getBlockPos(), getBlockState(), anchorOffset, groupHeight);
+        return BucketGroup.slice(getBlockPos(), getBlockState(), anchorOffset, groupHeight, groupDepth);
     }
 
     /** True for a door bucket. The anchor's value is the one that counts for the whole bucket. */
@@ -495,8 +510,34 @@ public class ExcavatorBucketBlockEntity extends SmartBlockEntity
 
     /** How many blocks the whole bucket can hold: one per bucket block. */
     public int getGroupCapacity() {
-        int height = getGroupHeight();
-        return height * height * getGroupWidth();
+        return getGroupHeight() * getGroupDepth() * getGroupWidth();
+    }
+
+    /** Game time of the last count of {@link #getGroupStoredCount}, and that count. */
+    private long storedCountAt = Long.MIN_VALUE;
+    private int storedCount;
+
+    /**
+     * How many blocks the whole bucket holds, for its hitbox. Counted at most once a game tick, as
+     * Minecraft asks for hitboxes very often. Asks the anchor, which counts for all blocks.
+     */
+    public int getGroupStoredCount() {
+        if (!isAnchor() && level != null && level.getBlockEntity(getBlockPos().offset(getAnchorOffset()))
+            instanceof ExcavatorBucketBlockEntity anchor && anchor != this) {
+            return anchor.getGroupStoredCount();
+        }
+        long now = level == null ? 0L : level.getGameTime();
+        if (now != storedCountAt) {
+            storedCountAt = now;
+            int count = 0;
+            for (ExcavatorBucketBlockEntity member : getGroupMembers()) {
+                if (member.getStoredState() != null) {
+                    count++;
+                }
+            }
+            storedCount = count;
+        }
+        return storedCount;
     }
 
     /** The block entities of all blocks of this bucket, this one included. Works on server and client. */
@@ -506,7 +547,7 @@ public class ExcavatorBucketBlockEntity extends SmartBlockEntity
             members.add(this);
             return members;
         }
-        for (BlockPos pos : BucketGroup.members(getBlockPos(), getBlockState(), anchorOffset, groupHeight, groupWidth)) {
+        for (BlockPos pos : BucketGroup.members(getBlockPos(), getBlockState(), anchorOffset, groupHeight, groupDepth, groupWidth)) {
             ExcavatorBucketBlockEntity member = bucketAt(pos);
             if (member != null) {
                 members.add(member);
@@ -598,9 +639,14 @@ public class ExcavatorBucketBlockEntity extends SmartBlockEntity
         return null;
     }
 
+    /** The positions of all blocks of this bucket, this one included. */
+    public List<BlockPos> getGroupPositions() {
+        return BucketGroup.members(getBlockPos(), getBlockState(), anchorOffset, groupHeight, groupDepth, groupWidth);
+    }
+
     /** True if the given position is one of the blocks of this bucket. */
     public boolean isPartOfBucket(BlockPos pos) {
-        return BucketGroup.members(getBlockPos(), getBlockState(), anchorOffset, groupHeight, groupWidth).contains(pos);
+        return BucketGroup.members(getBlockPos(), getBlockState(), anchorOffset, groupHeight, groupDepth, groupWidth).contains(pos);
     }
 
     /** This block's place along the bucket's width: 0 for the leftmost block. */
@@ -614,7 +660,7 @@ public class ExcavatorBucketBlockEntity extends SmartBlockEntity
      * converted to the world; Create Aeronautics does that. Asked by the rope end.
      */
     public Vec3 getAttachmentPoint(BlockPos pos, BlockState state) {
-        int height = getGroupHeight();
+        int height = getGroupSize();
         BucketGroup.Axes axes = BucketGroup.axes(state);
         // Bucket pixels, measured from this block's own front bottom left corner.
         double x = BucketTeeth.ringX(getColumn(), getGroupWidth(), height) - getColumn() * 16.0;
@@ -1018,7 +1064,7 @@ public class ExcavatorBucketBlockEntity extends SmartBlockEntity
         Vec3 right = Vec3.atLowerCornerOf(axes.right().getNormal());
         Vec3 up = Vec3.atLowerCornerOf(axes.up().getNormal());
         Vec3 forward = Vec3.atLowerCornerOf(facing.getNormal());
-        int scale = getGroupHeight();
+        int scale = getGroupSize();
 
         Set<BlockPos> targets = new LinkedHashSet<>();
 
@@ -1176,6 +1222,7 @@ public class ExcavatorBucketBlockEntity extends SmartBlockEntity
         tag.putInt(TAG_ANCHOR_Y, anchorOffset.getY());
         tag.putInt(TAG_ANCHOR_Z, anchorOffset.getZ());
         tag.putInt(TAG_GROUP_HEIGHT, groupHeight);
+        tag.putInt(TAG_GROUP_DEPTH, groupDepth);
         tag.putInt(TAG_GROUP_WIDTH, groupWidth);
         tag.putBoolean(TAG_DOOR, door);
         tag.putBoolean(TAG_DOOR_OPEN, doorOpen);
@@ -1204,6 +1251,8 @@ public class ExcavatorBucketBlockEntity extends SmartBlockEntity
         }
         anchorOffset = new BlockPos(tag.getInt(TAG_ANCHOR_X), tag.getInt(TAG_ANCHOR_Y), tag.getInt(TAG_ANCHOR_Z));
         groupHeight = Math.max(1, tag.getInt(TAG_GROUP_HEIGHT));
+        // Saved before 12 December 2026: buckets were as deep as they were high.
+        groupDepth = tag.contains(TAG_GROUP_DEPTH) ? Math.max(1, tag.getInt(TAG_GROUP_DEPTH)) : groupHeight;
         groupWidth = Math.max(1, tag.getInt(TAG_GROUP_WIDTH));
         // A saved "Mount" from before 0.3 is simply not read: the mount is gone.
         door = tag.getBoolean(TAG_DOOR);

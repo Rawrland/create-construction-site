@@ -25,15 +25,15 @@ import dev.rawrland.constructionsite.Config;
  * Decides which bucket blocks belong together.
  *
  * Bucket blocks that touch and face the same way are divided into "joined"
- * buckets of the allowed sizes, biggest first. Sizes are high x deep x wide:
- * 1x1x2 and 1x1x3, then square buckets from 2 high up to the configured size (bucketMaxSize,
- * 3 by default), each up to twice its height plus one wide, but never more than 10: 2x2x5, 3x3x7,
- * 4x4x9, then 5x5 and taller up to 10 wide (owner, 11 December 2026).
+ * buckets of the allowed sizes, biggest first. Sizes are high x deep x wide. Height and
+ * depth are each 1 up to the configured size (bucketMaxSize, 3 by default, at most 10), on
+ * their own. The bigger of the two is the bucket's size: it may be up to twice that plus one
+ * wide, but never wider than 10 (owner, 12 December 2026). At least two blocks.
  * Blocks that fit into no allowed size stay single buckets.
  */
 public final class BucketGroup {
 
-    /** The tallest bucket the config allows at all, in blocks. */
+    /** The highest and deepest bucket the config allows at all, in blocks. */
     public static final int MAX_HEIGHT = 10;
 
     /** The widest bucket, in blocks. */
@@ -41,6 +41,12 @@ public final class BucketGroup {
 
     /** Flood fill stops here. Room for several of the largest buckets (1000 blocks each) side by side. */
     private static final int SEARCH_LIMIT = 8192;
+
+    /**
+     * Set while the bucket item places a whole row: the blocks join once, at the end, instead of
+     * once per block. Only touched on the server thread.
+     */
+    static boolean suppressRegroup;
 
     private BucketGroup() {
     }
@@ -76,40 +82,49 @@ public final class BucketGroup {
             && other.getValue(ExcavatorBucketBlock.FACING) == state.getValue(ExcavatorBucketBlock.FACING);
     }
 
-    public static boolean isAllowedSize(int height, int depth, int width) {
-        if (height > Config.bucketMaxSize()) {
-            return false;
-        }
-        if (height == 1 && depth == 1) {
-            return width >= 2 && width <= 3;
-        }
-        // Square buckets: at most twice their height plus one wide, and never wider than 10.
-        return height == depth && height >= 2 && width >= 1
-            && width <= Math.min(2 * height + 1, MAX_WIDTH);
+    /**
+     * A bucket's size: the bigger of its height and depth. It decides the teeth, the edge and how
+     * wide the bucket may get (owner, 12 December 2026).
+     */
+    public static int size(int height, int depth) {
+        return Math.max(height, depth);
     }
 
-    /** A bucket-to-be: its anchor (bottom front left block), its height (and depth) and its width. */
-    private record Box(BlockPos anchor, int height, int width) {
+    public static boolean isAllowedSize(int height, int depth, int width) {
+        int max = Config.bucketMaxSize();
+        if (height < 1 || depth < 1 || width < 1 || height > max || depth > max) {
+            return false;
+        }
+        // At most twice its size plus one wide, never wider than 10, and at least two blocks.
+        return width <= Math.min(2 * size(height, depth) + 1, MAX_WIDTH) && height * depth * width >= 2;
+    }
+
+    /** A bucket-to-be: its anchor (bottom front left block), its height, depth and width. */
+    private record Box(BlockPos anchor, int height, int depth, int width) {
         int volume() {
-            return height * height * width;
+            return height * depth * width;
         }
     }
 
     /**
-     * Every allowed size as {height, width}, ordered by number of blocks, biggest first; the taller
-     * first if equal. Worked out each time, as the config can change while the game runs.
+     * Every allowed size as {height, depth, width}, ordered by number of blocks, biggest first; of
+     * equal ones the higher, then the deeper first. Worked out each time, as the config can change
+     * while the game runs.
      */
     private static int[][] sizesBiggestFirst() {
         List<int[]> sizes = new ArrayList<>();
         for (int height = 1; height <= MAX_HEIGHT; height++) {
-            for (int width = 1; width <= 2 * height + 1; width++) {
-                if (isAllowedSize(height, height, width)) {
-                    sizes.add(new int[] {height, width});
+            for (int depth = 1; depth <= MAX_HEIGHT; depth++) {
+                for (int width = 1; width <= MAX_WIDTH; width++) {
+                    if (isAllowedSize(height, depth, width)) {
+                        sizes.add(new int[] {height, depth, width});
+                    }
                 }
             }
         }
-        sizes.sort((a, b) -> a[0] * a[0] * a[1] != b[0] * b[0] * b[1]
-            ? Integer.compare(b[0] * b[0] * b[1], a[0] * a[0] * a[1]) : Integer.compare(b[0], a[0]));
+        sizes.sort(Comparator.<int[]>comparingInt(size -> -size[0] * size[1] * size[2])
+            .thenComparingInt(size -> -size[0])
+            .thenComparingInt(size -> -size[1]));
         return sizes.toArray(new int[0][]);
     }
 
@@ -117,7 +132,7 @@ public final class BucketGroup {
         List<BlockPos> result = new ArrayList<>(box.volume());
         for (int r = 0; r < box.width(); r++) {
             for (int u = 0; u < box.height(); u++) {
-                for (int b = 0; b < box.height(); b++) {
+                for (int b = 0; b < box.depth(); b++) {
                     result.add(box.anchor().relative(axes.right(), r).relative(axes.up(), u).relative(axes.back(), b));
                 }
             }
@@ -138,7 +153,7 @@ public final class BucketGroup {
      * of a bucket block that was removed.
      */
     public static void regroup(Level level, BlockPos start) {
-        if (level.isClientSide) {
+        if (level.isClientSide || suppressRegroup) {
             return;
         }
         BlockState startState = level.getBlockState(start);
@@ -180,8 +195,9 @@ public final class BucketGroup {
                 || !bucket.isJoined()) {
                 continue;
             }
-            Box box = new Box(pos.offset(bucket.getAnchorOffset()), bucket.getGroupHeight(), bucket.getGroupWidth());
-            if (!isAllowedSize(box.height(), box.height(), box.width())) {
+            Box box = new Box(pos.offset(bucket.getAnchorOffset()), bucket.getGroupHeight(), bucket.getGroupDepth(),
+                bucket.getGroupWidth());
+            if (!isAllowedSize(box.height(), box.depth(), box.width())) {
                 continue;
             }
             List<BlockPos> members = positions(box, axes);
@@ -191,7 +207,8 @@ public final class BucketGroup {
                     || !(level.getBlockEntity(member) instanceof ExcavatorBucketBlockEntity other)
                     || !other.isJoined()
                     || !member.offset(other.getAnchorOffset()).equals(box.anchor())
-                    || other.getGroupHeight() != box.height() || other.getGroupWidth() != box.width()) {
+                    || other.getGroupHeight() != box.height() || other.getGroupDepth() != box.depth()
+                    || other.getGroupWidth() != box.width()) {
                     complete = false;
                     break;
                 }
@@ -205,35 +222,60 @@ public final class BucketGroup {
         }
 
         // 3. Hand out the blocks, biggest bucket first.
+        //    With height and depth free there are hundreds of sizes, so each block first gets how far
+        //    the cluster's blocks reach from it to the right, up and back. A place where they do not
+        //    reach far enough is skipped at once; the counts only shrink as blocks are handed out,
+        //    so counting once is enough to rule places out. "ordered" puts each block's neighbour to
+        //    the right, above and behind after it, so one pass from the end counts all three.
+        int count = ordered.size();
+        Map<BlockPos, Integer> indexOf = new HashMap<>(count * 2);
+        for (int i = 0; i < count; i++) {
+            indexOf.put(ordered.get(i), i);
+        }
+        int[] reachRight = new int[count];
+        int[] reachUp = new int[count];
+        int[] reachBack = new int[count];
+        for (int i = count - 1; i >= 0; i--) {
+            BlockPos pos = ordered.get(i);
+            reachRight[i] = 1 + reachOf(indexOf, reachRight, pos.relative(axes.right()));
+            reachUp[i] = 1 + reachOf(indexOf, reachUp, pos.relative(axes.up()));
+            reachBack[i] = 1 + reachOf(indexOf, reachBack, pos.relative(axes.back()));
+        }
+        boolean[] taken = new boolean[count];
         Map<BlockPos, Box> assigned = new HashMap<>();
         for (int[] size : sizesBiggestFirst()) {
             int height = size[0];
-            int width = size[1];
+            int depth = size[1];
+            int width = size[2];
             // Not enough blocks left for this size at all: skip it (owner's 10 x 10 test, 11 December 2026).
-            if (cluster.size() - assigned.size() < height * height * width) {
+            if (count - assigned.size() < height * depth * width) {
                 continue;
             }
             // Try the places of existing buckets of this size first, so they stay where they are.
-            List<BlockPos> anchors = new ArrayList<>();
+            List<Integer> anchors = new ArrayList<>();
             for (Box box : existing) {
-                if (box.height() == height && box.width() == width) {
-                    anchors.add(box.anchor());
+                if (box.height() == height && box.depth() == depth && box.width() == width) {
+                    anchors.add(indexOf.get(box.anchor()));
                 }
             }
-            anchors.addAll(ordered);
-            for (BlockPos anchor : anchors) {
-                if (assigned.containsKey(anchor)) {
+            for (int i = 0; i < count; i++) {
+                anchors.add(i);
+            }
+            for (int i : anchors) {
+                if (taken[i] || reachRight[i] < width || reachUp[i] < height || reachBack[i] < depth) {
                     continue;
                 }
-                // A cheap test first, without making a list: most places fail at once.
-                if (!mayFit(anchor, height, width, axes, cluster, assigned)) {
+                BlockPos anchor = ordered.get(i);
+                // A cheap test next, without making a list: most places fail at once.
+                if (!mayFit(anchor, height, depth, width, axes, cluster, assigned)) {
                     continue;
                 }
-                Box candidate = new Box(anchor, height, width);
+                Box candidate = new Box(anchor, height, depth, width);
                 List<BlockPos> members = positions(candidate, axes);
                 if (fits(members, cluster, assigned, existingAt, axes)) {
                     for (BlockPos member : members) {
                         assigned.put(member, candidate);
+                        taken[indexOf.get(member)] = true;
                     }
                 }
             }
@@ -272,10 +314,10 @@ public final class BucketGroup {
             }
             if (level.getBlockEntity(pos) instanceof ExcavatorBucketBlockEntity bucket) {
                 if (joined) {
-                    bucket.setGroup(box.anchor().subtract(pos), box.height(), box.width());
+                    bucket.setGroup(box.anchor().subtract(pos), box.height(), box.depth(), box.width());
                     bucket.setDoorBucket(doorOf.getOrDefault(box, false));
                 } else {
-                    bucket.setGroup(BlockPos.ZERO, 1, 1);
+                    bucket.setGroup(BlockPos.ZERO, 1, 1, 1);
                 }
             }
         }
@@ -286,16 +328,16 @@ public final class BucketGroup {
      * cluster. The far corner is looked at first, then all blocks, stopping at the first that is missing.
      * Uses one moving position instead of a list, so a failing place costs almost nothing.
      */
-    private static boolean mayFit(BlockPos anchor, int height, int width, Axes axes, Set<BlockPos> cluster,
+    private static boolean mayFit(BlockPos anchor, int height, int depth, int width, Axes axes, Set<BlockPos> cluster,
                                   Map<BlockPos, Box> assigned) {
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
-        at.set(anchor).move(axes.right(), width - 1).move(axes.up(), height - 1).move(axes.back(), height - 1);
+        at.set(anchor).move(axes.right(), width - 1).move(axes.up(), height - 1).move(axes.back(), depth - 1);
         if (!cluster.contains(at) || assigned.containsKey(at)) {
             return false;
         }
         for (int r = 0; r < width; r++) {
             for (int u = 0; u < height; u++) {
-                for (int b = 0; b < height; b++) {
+                for (int b = 0; b < depth; b++) {
                     at.set(anchor).move(axes.right(), r).move(axes.up(), u).move(axes.back(), b);
                     if (!cluster.contains(at) || assigned.containsKey(at)) {
                         return false;
@@ -333,9 +375,16 @@ public final class BucketGroup {
         return true;
     }
 
+    /** How far the cluster's blocks reach from a position in one direction; 0 if it is not one of them. */
+    private static int reachOf(Map<BlockPos, Integer> indexOf, int[] reach, BlockPos pos) {
+        Integer index = indexOf.get(pos);
+        return index == null ? 0 : reach[index];
+    }
+
     /** All block positions of the bucket that the block at {@code self} belongs to. */
-    public static List<BlockPos> members(BlockPos self, BlockState state, BlockPos anchorOffset, int height, int width) {
-        List<BlockPos> result = new ArrayList<>(height * height * width);
+    public static List<BlockPos> members(BlockPos self, BlockState state, BlockPos anchorOffset, int height,
+                                         int depth, int width) {
+        List<BlockPos> result = new ArrayList<>(height * depth * width);
         if (!state.getValue(ExcavatorBucketBlock.JOINED)) {
             result.add(self);
             return result;
@@ -344,7 +393,7 @@ public final class BucketGroup {
         BlockPos anchor = self.offset(anchorOffset);
         for (int r = 0; r < width; r++) {
             for (int u = 0; u < height; u++) {
-                for (int b = 0; b < height; b++) {
+                for (int b = 0; b < depth; b++) {
                     result.add(anchor.relative(axes.right(), r).relative(axes.up(), u).relative(axes.back(), b));
                 }
             }
@@ -356,8 +405,8 @@ public final class BucketGroup {
      * The block positions of one slice of a bucket: all blocks at the same place
      * along the width as the block at {@code self}. A single bucket is its own slice.
      */
-    public static List<BlockPos> slice(BlockPos self, BlockState state, BlockPos anchorOffset, int height) {
-        List<BlockPos> result = new ArrayList<>(height * height);
+    public static List<BlockPos> slice(BlockPos self, BlockState state, BlockPos anchorOffset, int height, int depth) {
+        List<BlockPos> result = new ArrayList<>(height * depth);
         if (!state.getValue(ExcavatorBucketBlock.JOINED)) {
             result.add(self);
             return result;
@@ -366,7 +415,7 @@ public final class BucketGroup {
         BlockPos anchor = self.offset(anchorOffset);
         int column = along(self.subtract(anchor), axes.right());
         for (int u = 0; u < height; u++) {
-            for (int b = 0; b < height; b++) {
+            for (int b = 0; b < depth; b++) {
                 result.add(anchor.relative(axes.right(), column).relative(axes.up(), u).relative(axes.back(), b));
             }
         }

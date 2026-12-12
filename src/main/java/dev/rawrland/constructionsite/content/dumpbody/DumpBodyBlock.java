@@ -5,6 +5,10 @@ import com.simibubi.create.content.equipment.wrench.IWrenchable;
 import com.simibubi.create.foundation.block.IBE;
 import dev.rawrland.constructionsite.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
@@ -234,5 +238,20 @@ public class DumpBodyBlock extends Block implements IBE<DumpBodyBlockEntity>, IW
             level.destroyBlock(slicePos, false);
         }
         return InteractionResult.SUCCESS;
+    }
+
+    // ----------------------------------------------------------------- hitbox
+
+    /** The hitbox follows the drawn shape (owner, 12 December 2026): see {@link DumpBodyHitbox}. */
+    @Override
+    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return level.getBlockEntity(pos) instanceof DumpBodyBlockEntity be ? DumpBodyHitbox.of(level, pos, be, state) : Shapes.block();
+    }
+
+    /** Walking and vehicles: the same shape, or a full block (config toolCollisionFollowsShape). */
+    @Override
+    protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return dev.rawrland.constructionsite.Config.toolCollisionFollowsShape()
+            ? getShape(state, level, pos, context) : Shapes.block();
     }
 }

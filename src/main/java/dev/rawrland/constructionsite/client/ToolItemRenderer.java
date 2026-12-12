@@ -67,7 +67,7 @@ public final class ToolItemRenderer extends BlockEntityWithoutLevelRenderer {
         ToolPainter.Material painted = stack.getItem() instanceof BlockItem item
             ? ToolPainter.body(item.getBlock(), null) : ToolPainter.body(null);
         switch (tool) {
-            case BUCKET -> ExcavatorBucketRenderer.drawBucket(painter, 1, 1, painted);
+            case BUCKET -> ExcavatorBucketRenderer.drawBucket(painter, 1, 1, 1, painted);
             case BLADE -> BulldozerBladeRenderer.drawBlade(painter, 1, 1, BladeMount.CENTRE, painted);
             case DUMP_BODY -> DumpBodyRenderer.drawEmptyBody(painter, 1, 1, 1, painted);
         }

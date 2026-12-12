@@ -1,6 +1,9 @@
 package dev.rawrland.constructionsite.client.ponder;
 
 import com.simibubi.create.AllItems;
+import dev.rawrland.constructionsite.content.bucket.ExcavatorBucketBlock;
+import dev.rawrland.constructionsite.registry.ModBlocks;
+import dev.rawrland.constructionsite.registry.ModItems;
 import net.createmod.catnip.math.Pointing;
 import net.createmod.ponder.api.element.ElementLink;
 import net.createmod.ponder.api.element.WorldSectionElement;
@@ -10,6 +13,7 @@ import net.createmod.ponder.api.scene.Selection;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * Ponder scenes of the Excavator Bucket. Structure files: assets/create_construction_site/ponder/excavator_bucket/.
@@ -37,6 +41,8 @@ final class BucketScenes {
     /**
      * First a single bucket on its own. Then a 2 and a 3 high bucket behind it. Each starts one block wide and
      * grows a block on each side at a time until it is as wide as it can be (3, 5, 7).
+     * Then a whole row on top of the 2 high one, which makes it 3 high and still 2 deep: height
+     * and depth are free of each other, and a click on any side adds a row (owner, 12 December 2026).
      * Then the wrench on the biggest one: door bucket and back. (Picking up a slice is not shown, owner, 27 October 2026.)
      */
     static void sizes(SceneBuilder scene, SceneBuildingUtil util) {
@@ -63,12 +69,12 @@ final class BucketScenes {
             Selection slice = sliceAt(util, x, height, MIDDLE_Z);
             scene.world().showSection(slice, Direction.DOWN);
             scene.idle(8);
-            ToolSceneHelper.joinBuckets(scene, slice, util.grid().at(x, 1, MIDDLE_Z), height, 1);
+            ToolSceneHelper.joinBuckets(scene, slice, util.grid().at(x, 1, MIDDLE_Z), height, height, 1);
             scene.effects().indicateSuccess(util.grid().at(x, height, MIDDLE_Z));
             scene.idle(12);
         }
         scene.overlay().showText(80)
-            .text("A bucket is 1, 2 or 3 blocks high, and as deep as it is high")
+            .text("A bucket is 1 to 3 blocks high and 1 to 3 blocks deep, each on its own; the config allows up to 10")
             .pointAt(util.vector().topOf(6, 3, MIDDLE_Z))
             .placeNearTarget()
             .attachKeyFrame();
@@ -96,18 +102,42 @@ final class BucketScenes {
                 }
                 int x = bucket[0], height = bucket[1];
                 ToolSceneHelper.joinBuckets(scene, bucketBlocks(util, x, height, step),
-                    util.grid().at(x, 1, MIDDLE_Z + step), height, 2 * step + 1);
+                    util.grid().at(x, 1, MIDDLE_Z + step), height, height, 2 * step + 1);
                 scene.effects().indicateSuccess(util.grid().at(x, height, MIDDLE_Z + step));
             }
             scene.idle(20);
         }
         scene.idle(30);
         scene.overlay().showText(90)
-            .text("A bucket can be up to 3 blocks wide when 1 high, 5 when 2 high and 7 when 3 high")
+            .text("The bigger of its height and depth sets how wide it can get: 3 blocks at 1, 5 at 2 and 7 at 3")
             .pointAt(util.vector().topOf(6, 3, 1))
             .placeNearTarget()
             .attachKeyFrame();
         scene.idle(100);
+
+        // A whole row on top of the 2 high bucket: it becomes 3 high and stays 2 deep.
+        BlockPos clicked = util.grid().at(3, 2, MIDDLE_Z);
+        scene.overlay().showText(90)
+            .text("Placing a bucket on any side of a bucket adds the whole row there: on top it gets higher, at the back deeper")
+            .pointAt(util.vector().topOf(clicked))
+            .placeNearTarget()
+            .attachKeyFrame();
+        scene.idle(20);
+        scene.overlay().showControls(util.vector().topOf(clicked), Pointing.DOWN, 30)
+            .rightClick()
+            .withItem(ModItems.EXCAVATOR_BUCKET.get().getDefaultInstance());
+        scene.idle(10);
+        Selection row = util.select().fromTo(3, 3, MIDDLE_Z - 2, 4, 3, MIDDLE_Z + 2);
+        BlockState bucketBlock = ModBlocks.EXCAVATOR_BUCKET.get().defaultBlockState()
+            .setValue(ExcavatorBucketBlock.FACING, Direction.WEST)
+            .setValue(ExcavatorBucketBlock.JOINED, true);
+        scene.world().setBlocks(row, bucketBlock, false);
+        scene.world().showSection(row, Direction.DOWN);
+        scene.idle(10);
+        ToolSceneHelper.joinBuckets(scene, util.select().fromTo(3, 1, MIDDLE_Z - 2, 4, 3, MIDDLE_Z + 2),
+            util.grid().at(3, 1, MIDDLE_Z + 2), 3, 2, 5);
+        scene.effects().indicateSuccess(util.grid().at(3, 3, MIDDLE_Z));
+        scene.idle(90);
 
         // The wrench makes the biggest bucket a door bucket and back. The door is at the back, so turn the view round.
         Selection biggest = bucketBlocks(util, 6, 3, 3);

@@ -29,9 +29,11 @@ final class ToolSceneHelper {
     }
 
     /** Joins the bucket blocks in the selection into one bucket with the given anchor and size. */
-    static void joinBuckets(SceneBuilder scene, Selection blocks, BlockPos anchor, int height, int width) {
-        scene.world().modifyBlockEntityNBT(blocks, ExcavatorBucketBlockEntity.class,
-            tag -> setGroup(tag, anchor, height, width));
+    static void joinBuckets(SceneBuilder scene, Selection blocks, BlockPos anchor, int height, int depth, int width) {
+        scene.world().modifyBlockEntityNBT(blocks, ExcavatorBucketBlockEntity.class, tag -> {
+            setGroup(tag, anchor, height, width);
+            tag.putInt("GroupDepth", depth);
+        });
     }
 
     /** Makes each bucket block in the selection a single bucket again. */
@@ -151,6 +153,7 @@ final class ToolSceneHelper {
         tag.putInt("AnchorY", 0);
         tag.putInt("AnchorZ", 0);
         tag.putInt("GroupHeight", 1);
+        tag.putInt("GroupDepth", 1);
         tag.putInt("GroupWidth", 1);
     }
 }

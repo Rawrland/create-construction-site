@@ -13,7 +13,7 @@ Work on Create's contraptions (bearings, pistons, carts, trains) and on Create A
 **Excavator Bucket**
 - Digs shovel-type blocks (dirt, sand, gravel, clay, snow and so on) when a machine pushes its open side into them. Which blocks count is the block tag `create_construction_site:bucket_diggable`, so data packs can change it.
 - Keeps every dug block exactly as it was and holds one block per bucket block.
-- Bucket blocks placed together join into one bigger bucket, up to 3 high, 3 deep and 7 wide.
+- Bucket blocks placed together join into one bigger bucket. Height and depth are each 1 to 3 blocks on their own (up to 10 with the `bucketMaxSize` config), and the bigger of the two sets how wide it may get: up to twice it plus one, at most 10. Placing a bucket on any side of a bucket adds the whole row there.
 - Tip it to empty it; the fuller it is, the less you have to tip it. Dumped material falls, lands as blocks and forms a heap.
 - Takes Create Aeronautics ropes at its teeth, so a machine can tow and lift.
 - Create's wrench makes it a door bucket: with a redstone signal releasing its latch and tipped back, its back swings open like a Dump Body's tailgate and the load comes out behind it.
@@ -29,7 +29,7 @@ Work on Create's contraptions (bearings, pistons, carts, trains) and on Create A
 - Tilt it to empty it over its lowest open side. Create's wrench opens and closes each side.
 - Placing one on another adds a whole layer at once.
 
-All three: Create's wrench while sneaking picks up a whole slice, Create's goggles show what is inside, and dye paints them (wash them bare in a water cauldron or with a fan).
+All three: Create's wrench while sneaking picks up a whole slice (on a bucket, the outer row on the side you click), Create's goggles show what is inside, and dye paints them (wash them bare in a water cauldron or with a fan).
 
 ### Colours and copycats
 

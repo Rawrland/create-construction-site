@@ -5,6 +5,10 @@ import com.simibubi.create.content.equipment.wrench.IWrenchable;
 import com.simibubi.create.foundation.block.IBE;
 import dev.rawrland.constructionsite.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -28,6 +32,9 @@ import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.phys.BlockHitResult;
 
 import java.util.List;
+import java.util.Set;
+import java.util.HashSet;
+import java.util.ArrayList;
 import java.util.Map;
 import dev.rawrland.constructionsite.content.bucket.ExcavatorBucketBlockEntity;
 import dev.simulated_team.simulated.content.blocks.rope.RopeHolderBlock;
@@ -168,6 +175,21 @@ public class ExcavatorBucketBlock extends Block implements IBE<ExcavatorBucketBl
         }
     }
 
+    // ----------------------------------------------------------------- hitbox
+
+    /** The hitbox follows the drawn shape (owner, 12 December 2026): see {@link BucketHitbox}. */
+    @Override
+    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return level.getBlockEntity(pos) instanceof ExcavatorBucketBlockEntity be ? BucketHitbox.of(level, pos, be, state) : Shapes.block();
+    }
+
+    /** Walking and vehicles: the same shape, or a full block (config toolCollisionFollowsShape). */
+    @Override
+    protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return dev.rawrland.constructionsite.Config.toolCollisionFollowsShape()
+            ? getShape(state, level, pos, context) : Shapes.block();
+    }
+
     // ------------------------------------------------------------ Create's wrench
 
     /**
@@ -186,8 +208,9 @@ public class ExcavatorBucketBlock extends Block implements IBE<ExcavatorBucketBl
     }
 
     /**
-     * Wrench, sneak and right-click: picks up the whole slice the clicked block
-     * belongs to, with its content, into the player's inventory.
+     * Wrench, sneak and right-click: picks up the bucket's whole outer row on the clicked side,
+     * with its content, into the player's inventory: an end of its width, its top or bottom, its
+     * back or front (owner, 12 December 2026; before, always the slice across the width).
      * (Create calls this method by name; it replaces Create's default of picking up one block.)
      */
     public InteractionResult onSneakWrenched(BlockState state, UseOnContext context) {
@@ -200,22 +223,59 @@ public class ExcavatorBucketBlock extends Block implements IBE<ExcavatorBucketBl
         if (!(level.getBlockEntity(pos) instanceof ExcavatorBucketBlockEntity clicked)) {
             return InteractionResult.PASS;
         }
-        // Work out the slice first: removing its first block already takes the bucket apart.
-        List<BlockPos> slice = clicked.getSlicePositions();
-        boolean giveItems = player != null && !player.isCreative();
-        for (BlockPos slicePos : slice) {
-            if (!(level.getBlockEntity(slicePos) instanceof ExcavatorBucketBlockEntity bucket)) {
-                continue;
+        // Work out the row first: removing its first block already takes the bucket apart.
+        Direction face = context.getClickedFace();
+        List<BlockPos> members = clicked.getGroupPositions();
+        int outermost = Integer.MIN_VALUE;
+        for (BlockPos member : members) {
+            outermost = Math.max(outermost, BucketGroup.along(member, face));
+        }
+        List<BlockPos> row = new ArrayList<>();
+        for (BlockPos member : members) {
+            if (BucketGroup.along(member, face) == outermost) {
+                row.add(member);
             }
-            // Take the content out first, so removing the block does not drop it on the ground.
-            List<ItemStack> items = bucket.removeContentAsBroken(serverLevel);
-            items.add(new ItemStack(this));
-            if (giveItems) {
-                for (ItemStack stack : items) {
-                    player.getInventory().placeItemBackInInventory(stack);
+        }
+        boolean giveItems = player != null && !player.isCreative();
+        // The rest joins once, at the end, instead of once per removed block.
+        BucketGroup.suppressRegroup = true;
+        try {
+            for (BlockPos rowPos : row) {
+                if (!(level.getBlockEntity(rowPos) instanceof ExcavatorBucketBlockEntity bucket)) {
+                    continue;
+                }
+                // Take the content out first, so removing the block does not drop it on the ground.
+                List<ItemStack> items = bucket.removeContentAsBroken(serverLevel);
+                items.add(new ItemStack(this));
+                if (giveItems) {
+                    for (ItemStack stack : items) {
+                        player.getInventory().placeItemBackInInventory(stack);
+                    }
+                }
+                level.destroyBlock(rowPos, false);
+            }
+        } finally {
+            BucketGroup.suppressRegroup = false;
+        }
+        // Join again: what is left of the bucket, and any other bucket that touched the row.
+        Set<BlockPos> rest = new HashSet<>(members);
+        row.forEach(rest::remove);
+        boolean restDone = false;
+        for (BlockPos rowPos : row) {
+            for (Direction direction : Direction.values()) {
+                BlockPos next = rowPos.relative(direction);
+                if (row.contains(next) || !(level.getBlockState(next).getBlock() instanceof ExcavatorBucketBlock)) {
+                    continue;
+                }
+                if (rest.contains(next)) {
+                    if (!restDone) {
+                        restDone = true;
+                        BucketGroup.regroup(level, next);
+                    }
+                } else {
+                    BucketGroup.regroup(level, next);
                 }
             }
-            level.destroyBlock(slicePos, false);
         }
         return InteractionResult.SUCCESS;
     }

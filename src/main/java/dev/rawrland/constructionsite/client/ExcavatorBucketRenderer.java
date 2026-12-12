@@ -76,6 +76,7 @@ public class ExcavatorBucketRenderer implements BlockEntityRenderer<ExcavatorBuc
             return;
         }
         int height = bucket.getGroupHeight();
+        int depth = bucket.getGroupDepth();
         int width = bucket.getGroupWidth();
 
         VertexConsumer buffer = bufferSource.getBuffer(RenderType.entityCutoutNoCull(InventoryMenu.BLOCK_ATLAS));
@@ -84,16 +85,16 @@ public class ExcavatorBucketRenderer implements BlockEntityRenderer<ExcavatorBuc
         ToolPainter.Material painted =
             ToolPainter.body(bucket.getBlockState().getBlock(), bucket.look().state());
         if (bucket.isDoorBucket()) {
-            drawDoorBucket(painter, height, width, painted);
+            drawDoorBucket(painter, height, depth, width, painted);
             // As the Dump Body's tailgate: the door hangs plumb, so it opens by the bucket's backward tilt.
             float doorDegrees = Math.min(DOOR_OPEN_DEGREES, Math.max(0.0F, bucket.getDoorAngle()))
                 * smooth(bucket.getDoorSwing(partialTick));
-            drawDoor(buffer, poseStack, bucket, height, width, painted, doorDegrees, packedLight);
+            drawDoor(buffer, poseStack, bucket, height, depth, width, painted, doorDegrees, packedLight);
         } else {
-            drawBucket(painter, height, width, painted);
+            drawBucket(painter, height, depth, width, painted);
         }
-        drawRopeRing(painter, bucket, height, width, ToolPainter.plain(ToolPainter.DARK_STEEL));
-        drawContent(painter, bucket, height, width);
+        drawRopeRing(painter, bucket, BucketGroup.size(height, depth), width, ToolPainter.plain(ToolPainter.DARK_STEEL));
+        drawContent(painter, bucket, height, depth, width);
     }
 
     /**
@@ -101,10 +102,10 @@ public class ExcavatorBucketRenderer implements BlockEntityRenderer<ExcavatorBuc
      * and for the bucket item (see {@link ToolItemRenderer}), so both always look
      * the same. (No mount any more, owner, 6 December 2026.)
      */
-    static void drawBucket(ToolPainter painter, int height, int width, ToolPainter.Material painted) {
+    static void drawBucket(ToolPainter painter, int height, int depth, int width, ToolPainter.Material painted) {
         ToolPainter.Material teeth = ToolPainter.plain(ToolPainter.DARK_STEEL);
-        drawBody(painter, height, width * 16.0F, painted);
-        drawTeeth(painter, height, width * 16.0F, teeth);
+        drawBody(painter, height, depth, width * 16.0F, painted);
+        drawTeeth(painter, BucketGroup.size(height, depth), width * 16.0F, teeth);
     }
 
     // ------------------------------------------------------------ door bucket
@@ -115,14 +116,14 @@ public class ExcavatorBucketRenderer implements BlockEntityRenderer<ExcavatorBuc
      * The door itself, filling the whole doorway, is drawn by
      * {@link #drawDoor}, turned about the hinge.
      */
-    private static void drawDoorBucket(ToolPainter p, int height, int width, ToolPainter.Material painted) {
+    private static void drawDoorBucket(ToolPainter p, int height, int depth, int width, ToolPainter.Material painted) {
         ToolPainter.Material teeth = ToolPainter.plain(ToolPainter.DARK_STEEL);
-        float s = height;
-        float t = BucketShape.thickness(s);
+        int size = BucketGroup.size(height, depth);
+        float t = BucketShape.thickness(size);
         float w = width * 16.0F;
-        float open = OPENING_Z * s;
-        float top = TOP_Y * s;
-        float back = BACK_Z * s;
+        float open = OPENING_Z * depth;
+        float top = TOP_Y * height;
+        float back = BACK_Z * depth;
         float in0 = t, in1 = w - t;
 
         // The ends of the walls: a ring at the opening and one around the doorway.
@@ -152,7 +153,7 @@ public class ExcavatorBucketRenderer implements BlockEntityRenderer<ExcavatorBuc
             p.box(hinges, middle - 2.0F, top - t - 2.5F, back - 1.0F, middle + 2.0F, top - t, back);
         }
 
-        drawTeeth(p, height, w, teeth);
+        drawTeeth(p, size, w, teeth);
     }
 
     /**
@@ -162,13 +163,13 @@ public class ExcavatorBucketRenderer implements BlockEntityRenderer<ExcavatorBuc
      * @param degrees how far the door is turned open
      */
     private static void drawDoor(VertexConsumer buffer, PoseStack poseStack, ExcavatorBucketBlockEntity bucket,
-                                 int height, int width, ToolPainter.Material painted, float degrees, int packedLight) {
+                                 int height, int depth, int width, ToolPainter.Material painted, float degrees,
+                                 int packedLight) {
         BucketGroup.Axes axes = BucketGroup.axes(bucket.getBlockState());
-        float s = height;
-        float t = BucketShape.thickness(s);
+        float t = BucketShape.thickness(BucketGroup.size(height, depth));
         float w = width * 16.0F;
-        float top = TOP_Y * s;
-        float back = BACK_Z * s;
+        float top = TOP_Y * height;
+        float back = BACK_Z * depth;
         // The door fills the whole doorway.
         float hingeY = top - t;
 
@@ -258,15 +259,15 @@ public class ExcavatorBucketRenderer implements BlockEntityRenderer<ExcavatorBuc
      * shows big calm plates instead of a grid of blocks. The wall thickness only
      * shows at the opening, as one yellow ring.
      */
-    private static void drawBody(ToolPainter p, int height, float totalWidth, ToolPainter.Material painted) {
-        float s = height;
-        float t = BucketShape.thickness(s);
+    private static void drawBody(ToolPainter p, int height, int depth, float totalWidth, ToolPainter.Material painted) {
+        // Up/down follows the height, front to back the depth (owner, 12 December 2026); the edge follows the bigger.
+        float t = BucketShape.thickness(BucketGroup.size(height, depth));
         float w = totalWidth;
-        float open = OPENING_Z * s;
-        float top = TOP_Y * s;
-        float step1Z = STEP_1_Z * s, step1Y = STEP_1_Y * s;
-        float step2Z = STEP_2_Z * s, backY = BACK_START_Y * s;
-        float backZ = BACK_Z * s;
+        float open = OPENING_Z * depth;
+        float top = TOP_Y * height;
+        float step1Z = STEP_1_Z * depth, step1Y = STEP_1_Y * height;
+        float step2Z = STEP_2_Z * depth, backY = BACK_START_Y * height;
+        float backZ = BACK_Z * depth;
 
         // The front of the walls around the opening: one ring with the body's own frame edge, the
         // rim outside and the bevel inside it, its corners from the frame texture's own (owner,
@@ -306,11 +307,11 @@ public class ExcavatorBucketRenderer implements BlockEntityRenderer<ExcavatorBuc
         p.panel(painted, 0, -1, in1, innerZ, innerY, steps);
     }
 
-    /** The row of teeth in front of the floor, the same on both kinds of bucket. */
+    /** The row of teeth in front of the floor, the same on both kinds of bucket; by the bucket's size. */
     private static void drawTeeth(ToolPainter p, int height, float totalWidth, ToolPainter.Material teeth) {
-        float s = height;
         float w = totalWidth;
-        float open = OPENING_Z * s;
+        float open = OPENING_Z;
+        float edge = BucketShape.thickness(height);
 
         // Teeth in front of the floor: a thicker base and a thinner tip each.
         // They are the only part of the bucket that reaches past the front of its blocks.
@@ -326,6 +327,11 @@ public class ExcavatorBucketRenderer implements BlockEntityRenderer<ExcavatorBuc
             for (int tooth = 0; tooth < perBlock; tooth++) {
                 float x = BucketTeeth.toothLeft(block, tooth, height);
                 p.box(teeth, x, 0, open - 2.5F * l, x + 2.0F * t, 1.5F * t, open, ToolPainter.BACK);
+                // The base's back is hidden by the floor's front edge, but from 3 high on the base stands
+                // taller than that edge: close the strip above it, or the open tooth shows from inside.
+                if (1.5F * t > edge) {
+                    p.rect(teeth, 2, 1, open, x, x + 2.0F * t, edge, 1.5F * t);
+                }
                 p.box(teeth, x + 0.25F * t, 0.2F * t, open - 4.0F * l, x + 1.75F * t, 0.9F * t, open - 2.5F * l,
                     ToolPainter.BACK);
             }
@@ -384,7 +390,7 @@ public class ExcavatorBucketRenderer implements BlockEntityRenderer<ExcavatorBuc
      * nothing is stretched and a mixed load looks mixed. If there are more stored
      * blocks than tiles, the most recently picked up ones are shown.
      */
-    private void drawContent(ToolPainter p, ExcavatorBucketBlockEntity bucket, int height, int width) {
+    private void drawContent(ToolPainter p, ExcavatorBucketBlockEntity bucket, int height, int depth, int width) {
         // What the bucket holds, oldest first.
         List<ExcavatorBucketBlockEntity> filled = new ArrayList<>();
         for (ExcavatorBucketBlockEntity member : bucket.getGroupMembers()) {
@@ -400,15 +406,14 @@ public class ExcavatorBucketRenderer implements BlockEntityRenderer<ExcavatorBuc
         int stored = filled.size();
         float fill = Math.min(1.0F, stored / (float) bucket.getGroupCapacity());
 
-        float s = height;
-        float t = BucketShape.thickness(s);
+        float t = BucketShape.thickness(BucketGroup.size(height, depth));
         // The surface's height: a hair above the floor when nearly empty, a hair under the roof when full,
         // so it never lies exactly on a face of the bucket.
         float bottom = t;
-        float room = TOP_Y * s - 2.0F * t;
+        float room = TOP_Y * height - 2.0F * t;
         float surfaceY = bottom + 0.05F + fill * (room - 0.15F);
-        float frontZ = OPENING_Z * s + 0.05F;
-        float backZ = BucketShape.innerBackAt(surfaceY, s, bucket.isDoorBucket());
+        float frontZ = OPENING_Z * depth + 0.05F;
+        float backZ = BucketShape.innerBackAt(surfaceY, height, depth, bucket.isDoorBucket());
 
         // Tiles of the surface: one column per block of width, rows on the 16-pixel grid along z.
         int firstRow = (int) Math.floor(frontZ / 16.0F);

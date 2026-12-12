@@ -48,6 +48,8 @@ public final class ModBlocks {
         CopycatBucketBlock::new,
         // The model is hollow, so neighbouring block faces must stay visible.
         properties -> properties.strength(3.0F, 6.0F).sound(SoundType.METAL).noOcclusion()
+            // The hitbox follows the drawn shape, which depends on the joined tool (owner, 12 December 2026).
+            .dynamicShape()
     );
 
     public static final PaintedBlocks<BulldozerBladeBlock> BULLDOZER_BLADES = paintedWithCopycat(
@@ -56,6 +58,8 @@ public final class ModBlocks {
         CopycatBladeBlock::new,
         // The blade is drawn thinner than the block, so neighbouring block faces must stay visible.
         properties -> properties.strength(3.0F, 6.0F).sound(SoundType.METAL).noOcclusion()
+            // The hitbox follows the drawn shape, which depends on the joined tool (owner, 12 December 2026).
+            .dynamicShape()
     );
 
     public static final PaintedBlocks<DumpBodyBlock> DUMP_BODIES = paintedWithCopycat(
@@ -64,6 +68,8 @@ public final class ModBlocks {
         CopycatDumpBodyBlock::new,
         // The body is drawn open at the top with thin walls, so neighbouring block faces must stay visible.
         properties -> properties.strength(3.0F, 6.0F).sound(SoundType.METAL).noOcclusion()
+            // The hitbox follows the drawn shape, which depends on the joined tool (owner, 12 December 2026).
+            .dynamicShape()
     );
 
     /** The bare versions, under the tools' original ids. */

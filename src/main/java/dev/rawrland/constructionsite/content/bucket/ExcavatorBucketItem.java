@@ -16,8 +16,10 @@ import java.util.List;
 
 /**
  * The bucket as an item. It places like any block, with one extra: placed on
- * the end of a joined bucket, it extends that bucket by a whole slice at once,
- * the way Create's vaults and tanks grow.
+ * any side of a joined bucket, it fills the whole row of blocks on that side at
+ * once, the way Create's vaults and tanks grow: wider on the ends, higher on top,
+ * deeper at the back or the front (owner, 12 December 2026; before, only the ends).
+ * Sneaking places a single block.
  */
 public class ExcavatorBucketItem extends BlockItem {
 
@@ -50,9 +52,16 @@ public class ExcavatorBucketItem extends BlockItem {
             return result;
         }
         BlockState state = getBlock().defaultBlockState().setValue(ExcavatorBucketBlock.FACING, facing);
-        for (BlockPos pos : restOfSlice) {
-            level.setBlock(pos, state, Block.UPDATE_ALL);
+        // Join once, when the whole row is there, instead of once per block.
+        BucketGroup.suppressRegroup = true;
+        try {
+            for (BlockPos pos : restOfSlice) {
+                level.setBlock(pos, state, Block.UPDATE_ALL);
+            }
+        } finally {
+            BucketGroup.suppressRegroup = false;
         }
+        BucketGroup.regroup(level, context.getClickedPos());
         if (!creative) {
             stack.shrink(restOfSlice.size());
         }
@@ -60,8 +69,8 @@ public class ExcavatorBucketItem extends BlockItem {
     }
 
     /**
-     * If this placement is on the end of a joined bucket that may still grow,
-     * returns the other positions of the new slice (not the one being placed).
+     * If this placement is on a side of a joined bucket that may still grow that way,
+     * returns the other positions of the new row (not the one being placed).
      * Returns null if this is an ordinary placement.
      */
     private List<BlockPos> findRestOfSlice(BlockPlaceContext context) {
@@ -79,20 +88,27 @@ public class ExcavatorBucketItem extends BlockItem {
             return null;
         }
 
-        // Only the two ends of the width can be extended.
+        // The bucket one block bigger toward the clicked side: wider, higher or deeper.
         BucketGroup.Axes axes = BucketGroup.axes(bucket.getBlockState());
-        if (face.getAxis() != axes.right().getAxis()) {
-            return null;
-        }
-        int height = bucket.getGroupHeight();
-        if (height <= 1 || !BucketGroup.isAllowedSize(height, height, bucket.getGroupWidth() + 1)) {
+        int height = bucket.getGroupHeight() + (face.getAxis() == axes.up().getAxis() ? 1 : 0);
+        int depth = bucket.getGroupDepth() + (face.getAxis() == axes.back().getAxis() ? 1 : 0);
+        int width = bucket.getGroupWidth() + (face.getAxis() == axes.right().getAxis() ? 1 : 0);
+        if (!BucketGroup.isAllowedSize(height, depth, width)) {
             return null;
         }
 
-        // The new slice is the clicked slice, moved one block outward.
+        // The new row is the bucket's outer layer on the clicked side, moved one block outward.
+        List<BlockPos> members = bucket.getGroupPositions();
+        int outermost = Integer.MIN_VALUE;
+        for (BlockPos member : members) {
+            outermost = Math.max(outermost, BucketGroup.along(member, face));
+        }
         List<BlockPos> rest = new ArrayList<>();
-        for (BlockPos slicePos : bucket.getSlicePositions()) {
-            BlockPos target = slicePos.relative(face);
+        for (BlockPos member : members) {
+            if (BucketGroup.along(member, face) != outermost) {
+                continue;
+            }
+            BlockPos target = member.relative(face);
             if (target.equals(placing)) {
                 continue;
             }
