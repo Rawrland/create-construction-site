@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.1
+
+### Fixes
+- The "Sizes and the Wrench" Ponder scene of the Excavator Bucket now only gives the default bucket sizes, and says plainly that a higher or deeper bucket can get wider.
+
 ## 0.3.0 — Quality of Life
 
 ### New

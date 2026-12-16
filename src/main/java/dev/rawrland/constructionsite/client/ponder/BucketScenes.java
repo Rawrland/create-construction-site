@@ -74,7 +74,7 @@ final class BucketScenes {
             scene.idle(12);
         }
         scene.overlay().showText(80)
-            .text("A bucket is 1 to 3 blocks high and 1 to 3 blocks deep, each on its own; the config allows up to 10")
+            .text("A bucket is 1 to 3 blocks high and 1 to 3 blocks deep, each on its own")
             .pointAt(util.vector().topOf(6, 3, MIDDLE_Z))
             .placeNearTarget()
             .attachKeyFrame();
@@ -109,7 +109,7 @@ final class BucketScenes {
         }
         scene.idle(30);
         scene.overlay().showText(90)
-            .text("The bigger of its height and depth sets how wide it can get: 3 blocks at 1, 5 at 2 and 7 at 3")
+            .text("The higher or deeper a bucket is, the wider it can get")
             .pointAt(util.vector().topOf(6, 3, 1))
             .placeNearTarget()
             .attachKeyFrame();
